@@ -78,10 +78,14 @@ extern LONG main(LONG, char**);
 /* The frame table for C++ exceptions.  The linker script marks its start
    and writes the zero length word that ends the scan.  Nothing else in a
    WarpOS link registers it: the warpup spec supplies only startupwos.o and
-   end.o, no crtbegin/crtend.  Weak, so a C program that never drags the
-   unwinder in still links; __register_frame_info sits in the same libgcc
-   member as _Unwind_Find_FDE, so it is there whenever unwinding is.  */
-extern const char __EH_FRAME_BEGIN__[];
+   end.o, no crtbegin/crtend.  BOTH symbols are weak, so this object links
+   anywhere: with a linker script that does not define __EH_FRAME_BEGIN__
+   (the installed ppc-morphos-ld) it resolves to 0 and the call is skipped,
+   and in a C program that never drags the unwinder in
+   __register_frame_info is 0 for the same reason.  Those two sit in the
+   same libgcc member as _Unwind_Find_FDE, so the registry is present
+   whenever unwinding is.  */
+extern const char __EH_FRAME_BEGIN__[] __attribute__((weak));
 extern void __register_frame_info (const void*, void*) __attribute__((weak));
 static ULONG __eh_frame_object[6];	/* sizeof (struct object) == 24 */
 
@@ -251,7 +255,7 @@ void  __start (char* commandline, struct PPCBase* myPowerPCBase, ULONG wbenchmsg
  
 	callfuncs((APTR)&__initlist, -1);
 	
-	if (__register_frame_info)
+	if (__register_frame_info && __EH_FRAME_BEGIN__)
 		__register_frame_info (__EH_FRAME_BEGIN__, __eh_frame_object);
 
 	ULONG* funcpointer = (ULONG*)&__ctrslist;	
