@@ -37,11 +37,17 @@ _printf_r (struct _reent *ptr,
 {
   int ret;
   va_list ap;
+#ifdef WARPUP
+  ObtainSemaphorePPC(&write_sem);
+#endif
 
   _REENT_SMALL_CHECK_INIT (ptr);
   va_start (ap, fmt);
   ret = _vfprintf_r (ptr, _stdout_r (ptr), fmt, ap);
   va_end (ap);
+#ifdef WARPUP
+  ReleaseSemaphorePPC(&write_sem);
+#endif
   return ret;
 }
 

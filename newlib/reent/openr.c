@@ -3,6 +3,7 @@
 #include <reent.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <_syslist.h>
 
 /* Some targets provides their own versions of this functions.  Those
@@ -54,9 +55,9 @@ _open_r (struct _reent *ptr,
 
 #ifdef WARPUP
 
-int _open_fp (const char *file, int flags, int mode, int fp);
+int _open_fp (const char *file, int flags, int mode, FILE *fp);
 
-int _open_fpr (struct _reent *ptr, const char *file, int flags, int mode, int fp)
+int _open_fpr (struct _reent *ptr, const char *file, int flags, int mode, FILE *fp)
 {
   int ret;
 
