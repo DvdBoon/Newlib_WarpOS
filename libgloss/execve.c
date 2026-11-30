@@ -206,7 +206,7 @@ get_first_script_line(const char * path,char ** line_ptr)
 	{
 		/* Also strip all trailing blank spaces; that includes
 		   line feed and carriage return characters. */
-		while(script_line_length > 0 && isspace(script_line[script_line_length-1]))
+		while(script_line_length > 0 && isspace((unsigned char)script_line[script_line_length-1]))
 			script_line_length--;
 	}
 
@@ -397,7 +397,7 @@ find_command(const char * path,struct program_info ** result_ptr)
 
 						/* That's probably a shell script */
 						name = &script_line[2];
-						while((*name) != '\0' && isspace(*name))
+						while((*name) != '\0' && isspace((unsigned char)*name))
 							name++;
 
 						/* Do we have a command name? */
@@ -405,14 +405,14 @@ find_command(const char * path,struct program_info ** result_ptr)
 						{
 							/* Find out if there are any script parameters */
 							args = name;
-							while((*args) != '\0' && !isspace(*args))
+							while((*args) != '\0' && !isspace((unsigned char)*args))
 								args++;
 
 							if((*args) != '\0')
 							{
 								(*args++) = '\0';
 
-								while((*args) != '\0' && isspace(*args))
+								while((*args) != '\0' && isspace((unsigned char)*args))
 									args++;
 							}
 
