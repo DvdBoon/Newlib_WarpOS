@@ -55,7 +55,7 @@ int rename(const char *from,const char *to)
         case ERROR_OBJECT_IN_USE:
           errno = EBUSY; break;
         case ERROR_DIRECTORY_NOT_EMPTY:
-          errno = ENOTEMPTY;
+          errno = ENOTEMPTY; break;
         default:
           errno = EIO; break;
       }
