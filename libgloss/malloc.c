@@ -22,7 +22,7 @@ void *memamiga(size_t align, size_t nbytes)
   void *ptr;
   size_t size;
 
-  if (align >= 0 && align <32)
+  if (align < 32)		/* align is size_t, so the old "align >= 0 &&" was always true */
     align = 32;
   if ((align & -align) != align)
     return NULL;
