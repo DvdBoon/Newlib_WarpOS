@@ -194,12 +194,15 @@ struct FileInfoBlock fib;  /* longword-aligned! */
     if (fh == 0) {
       /* we have to create the file */
       if (fh = Open(name,MODE_NEWFILE)) {
-        /* @@@ use ChangeMode() ? */
+        /* The mode is applied in close.c via NameFromFH + SetProtection,
+           not here - see the comment below. */
         Close(fh);
         fh = Open(name,MODE_OLDFILE);
         /* The protection mode has to be set when the file is closed,
            otherwise we might not be able to write to it any longer. */ 
-           //amode was here debugdebug
+        /* The caller's mode, with the umask applied here because POSIX
+           applies it at creation time.  close.c reads it back. */
+        fp->_amode = (int) __get_masked_prot(mode);
         fp->_fdflags |= FDFL_MODESET;   
       }
       if (fh == 0) {
