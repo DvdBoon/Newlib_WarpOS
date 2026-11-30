@@ -69,7 +69,7 @@ void __inittimer()
 int getrusage(int who, struct rusage *rusage)
 {
   static struct rusage r0 =
-    { {0, 0}, {0, 0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    { {0, 0}, {0, 0} };	/* newlib 3 struct rusage holds only these two */
   long clock[2];
   int status = 0;
 
@@ -124,4 +124,5 @@ clock_t times(struct tms *tp)
   return tim * CLK_TCK;
 }
 
-__asm__ (".section .init \n .long __inittimer, 200 \n .section .text\n");
+static void *const __hunkctor_init_inittimer[2]
+  __attribute__((section(".init"), used)) = { (void *) __inittimer, (void *) 200 };
