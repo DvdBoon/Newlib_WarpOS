@@ -22,14 +22,6 @@
 #include <stdarg.h>
 #include "local.h"
 
-#ifdef WARPUP
-#pragma pack(push,2)
-#include <powerpc/powerpc_protos.h>
-#include <powerpc/semaphoresPPC.h>
-#pragma pack(pop)
-
-static struct SignalSemaphorePPC write_sem;
-#endif
 
 int
 _printf_r (struct _reent *ptr,
@@ -37,17 +29,11 @@ _printf_r (struct _reent *ptr,
 {
   int ret;
   va_list ap;
-#ifdef WARPUP
-  ObtainSemaphorePPC(&write_sem);
-#endif
 
   _REENT_SMALL_CHECK_INIT (ptr);
   va_start (ap, fmt);
   ret = _vfprintf_r (ptr, _stdout_r (ptr), fmt, ap);
   va_end (ap);
-#ifdef WARPUP
-  ReleaseSemaphorePPC(&write_sem);
-#endif
   return ret;
 }
 
@@ -64,37 +50,15 @@ printf (const char *__restrict fmt, ...)
 {
   int ret;
   va_list ap;
-#ifdef WARPUP
-  ObtainSemaphorePPC(&write_sem);
-#endif
   struct _reent *ptr = _REENT;
 
   _REENT_SMALL_CHECK_INIT (ptr);
   va_start (ap, fmt);
   ret = _vfprintf_r (ptr, _stdout_r (ptr), fmt, ap);
   va_end (ap);
-#ifdef WARPUP
-  ReleaseSemaphorePPC(&write_sem);
-#endif
   return ret;
 }
 
-#ifdef WARPUP
-void __init_sem()
-{
-  InitSemaphorePPC(&write_sem);
-}
-
-void __exit_sem()
-{
-  FreeSemaphorePPC(&write_sem);
-}
-
-  static void *const __hunkctor_init_init_sem[2]
-  __attribute__((section(".init"), used)) = { (void *) __init_sem, (void *) 140 };
-  static void *const __hunkctor_fini_exit_sem[2]
-  __attribute__((section(".fini"), used)) = { (void *) __exit_sem, (void *) 140 };
-#endif
 
 #ifdef _NANO_FORMATTED_IO
 int
