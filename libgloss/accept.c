@@ -12,12 +12,28 @@
 
 int __Paccept(int fd, struct sockaddr *a, socklen_t *l)
 {
-  int s,r;
+  int s,r,newsock;
 
   if ((s = __init_bsdsocket(fd)) >= 0) {
-    r = __socket2fd(accept(s,a,(LONG *)l));
-    if (r == -1)
-      errno = Errno();
+    newsock = accept(s,a,(LONG *)l);
+    r = __socket2fd(newsock);
+
+    if (r == -1) {
+      /* Same two cases as socket.c.  If newsock is negative, accept() failed
+         and Errno() is the right source.  If it is valid, accept() succeeded
+         and __socket2fd() failed locally -- getfd() out of descriptors (errno
+         ENOMEM, open.c:112) or __sfp() out of FILEs (errno ENOMEM, newlib
+         findfp.c) -- in which case THE ACCEPTED SOCKET WAS NEVER CLOSED, and
+         errno = Errno() replaced the accurate ENOMEM with the socket library's
+         unrelated last error.  A server looping on accept() under descriptor
+         pressure leaked one socket per failed call.
+         dup.c:52 and dup2.c:59 already do this cleanup for Dup2Socket(). */
+      if (newsock >= 0)
+        CloseSocket(newsock);
+      else
+        errno = Errno();
+    }
+
     return r;
     }
 
