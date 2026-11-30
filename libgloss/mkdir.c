@@ -7,6 +7,8 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <string.h>
+#include <errno.h>
+#include <sys/syslimits.h>
 
 #pragma pack(push,2)
 #include <proto/dos.h>
@@ -17,20 +19,39 @@ extern void __seterrno(void);
 
 int mkdir(const char *name, mode_t mode)
 {
+  /* Copied out of __amigapath()'s static buffer: chmod() below converts
+     again, which frees it, and when __pathconv is clear the pointer is the
+     caller's own string, which the trailing-slash strip must not touch. */
+  char dos_name[PATH_MAX];
+  const char *converted;
   BPTR fl;
   int ret;
   int len;
 
-  STRPTR cpath = (STRPTR)__amigapath(name);
-  
-  len = strlen(cpath);
-  
-  if (cpath[len-1] == *("/"))
-    cpath[len-1] = *("\0");     
-
-  if ((fl=CreateDir((STRPTR)cpath)))
+  if (name == NULL)
     {
-    UnLock(fl); ret=chmod(cpath,mode);
+    errno = EFAULT;
+    return -1;
+    }
+
+  if (strlen(name) >= PATH_MAX)
+    {
+    errno = ENAMETOOLONG;
+    return -1;
+    }
+
+  if ((converted = __amigapath(name)) == NULL)
+    return -1;			/* __amigapath() has set errno */
+  strcpy(dos_name,converted);
+
+  len = strlen(dos_name);
+
+  if (len > 0 && dos_name[len-1] == '/')
+    dos_name[len-1] = '\0';
+
+  if ((fl=CreateDir((STRPTR)dos_name)))
+    {
+    UnLock(fl); ret=chmod(dos_name,mode);
     }
   else
     {
