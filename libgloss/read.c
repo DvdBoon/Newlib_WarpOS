@@ -28,9 +28,9 @@ int _read (int fd, char *ptr, int len)
   if (len == 0)
     return 0;
 
-  if (fd > __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
+  if (fd >= __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
     {
-    errno = ENOENT; 
+    errno = EBADF; 
     return EOF;
     }
 

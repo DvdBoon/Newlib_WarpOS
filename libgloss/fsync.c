@@ -25,9 +25,9 @@ int fsync(int fd)
   struct FileHandle *fh;
   FILE * fp;
   
-  if (fd > __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
+  if (fd >= __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
   {
-    errno = ENOENT; 
+    errno = EBADF; 
     return -1;
   }
 

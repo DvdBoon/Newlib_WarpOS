@@ -47,7 +47,7 @@ static void amitcp2fd(fd_set *dst,fd_set *src,int nfds)
   if (dst) {
     for (i=0; i<nfds; i++) {
       if (FD_ISSET(i,src)) {
-        for (j=0; j<=__maxfd; j++) {
+        for (j=0; j<__maxfd; j++) {
           if (fp = (FILE *) __fp[j]) {
             if (fp->_fdflags & FDFL_SOCKET) {
               if (i == fp->_handle) {

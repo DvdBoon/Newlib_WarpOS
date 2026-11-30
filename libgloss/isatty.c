@@ -22,7 +22,7 @@ extern int * __fp;
 int _isatty (int fd)
 {
   FILE * fp;
-  if (fd > __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
+  if (fd >= __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
     {
     errno = EBADF; 
     return 0;

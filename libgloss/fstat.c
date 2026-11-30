@@ -33,9 +33,9 @@ int _fstat (int fd, struct stat *st)
   LONG pos,len;
   BPTR handle;
 
-  if (fd > __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
+  if (fd >= __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
   {
-    errno = ENOENT; 
+    errno = EBADF; 
     return -1;
   }
 

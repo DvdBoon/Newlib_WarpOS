@@ -25,9 +25,9 @@ off_t _lseek (int fd, off_t ptr, int dir)
   int r;
   FILE * fp;
 
-  if (fd > __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
+  if (fd >= __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
   {
-    errno = ENOENT; 
+    errno = EBADF; 
     return EOF;
   }
 
