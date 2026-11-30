@@ -35,6 +35,14 @@ extern int __socket_select(int,fd_set *,fd_set *,fd_set *,
 /* Microseconds to wait on each file, when there is an infinite timeout. */
 #define WAIT_MICROS 1000
 
+/* Longest single WaitTime() chunk.  tv_sec is an UNSIGNED 32-bit field here
+   (devices/timer.h:31-34 "ULONG tv_secs", reached through sys/_timeval.h:61-63),
+   so tv_sec * 1000000 wraps above 4294 seconds.  Both timed waits below already
+   clamped to 1000 seconds expressed in microseconds, as a bare 1000000000 in
+   two places; nanosleep.c:23 chunks at the same 1000 seconds. */
+#define MAX_WAIT_SECS   1000
+#define MAX_WAIT_MICROS 1000000000
+
 extern int __maxfd;
 extern int * __fp;
 
@@ -236,8 +244,8 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
       unsigned long t;
 
       if (timeout) {
-        t = (timeout->tv_sec > 1000) ?
-            1000000000 : (timeout->tv_sec * 1000000 + timeout->tv_usec);
+        t = (timeout->tv_sec > MAX_WAIT_SECS) ?
+            MAX_WAIT_MICROS : (timeout->tv_sec * 1000000 + timeout->tv_usec);
         t /= nblock;
       }
       else
@@ -279,20 +287,51 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
             i = __socket_select(tcp_nfds,&tcpread,&tcpwrite,&tcpexcept,timeout,0);
           }
           else {
-            /* no sockets and no files, just wait */
+            /* No sockets, no files and no interactive files, so nothing here
+               can ever become ready and the only thing to wait on is the
+               timeout.
+
+               timeout == NULL USED TO BE DEREFERENCED HERE.  The three reads
+               below -- tv_sec twice and tv_usec -- had no NULL guard, although
+               this same function checks timeout at :112, :246, :259 and :271,
+               so NULL is plainly expected everywhere else.
+               select(0, NULL, NULL, NULL, NULL) reached it: nfds == 0 makes the
+               three scanning loops no-ops, so nfile, nblock and nsock are all
+               zero, and there is no earlier nfds == 0 guard -- :107-110 only
+               clamps nfds downward.  Pre-existing (0c95b85, 2021) at the tv_sec
+               test and the usleep call; 349b27e added the two reads inside the
+               WaitTime argument.
+
+               POSIX: a NULL timeout means block until a descriptor is ready,
+               and with no descriptors that is indefinitely -- so wait in chunks
+               instead of returning early.  SIGBREAKF_CTRL_C is in the mask on
+               every chunk, so Ctrl-C always breaks out.  WaitTime()'s FIRST
+               ARGUMENT IS A SIGNAL MASK (powerpc.library LVO -552,
+               powerpc/powerpc_protos.h:106); a mask of 0 would make this
+               wait uninterruptible. */
+            if (!timeout)
+              {
+              for (;;)
+                {
+                if (WaitTime(SIGBREAKF_CTRL_C, MAX_WAIT_MICROS)
+                    & SIGBREAKF_CTRL_C)
+                  {
+                  errno = EINTR;
+                  return -1;
+                  }
+                }
+              }
+
             if (timeout->tv_sec)
               {
-              /* WaitTime()'s FIRST ARGUMENT IS A SIGNAL MASK -- powerpc.library
-                 LVO -552, powerpc/powerpc_protos.h:106 -- not a seconds count.
-                 Passing 0 waited on no signal at all, so Ctrl-C could not break
-                 a select() with a timeout and no descriptors: the caller sat
-                 here for the whole delay with no way out. usleep.c:33-40 and
-                 nanosleep.c:43 are the pattern.
-                 Same clamp as the one above: tv_sec is an unsigned 32-bit field,
-                 so tv_sec * 1000000 wraps above 4294. */
+              /* nanosleep.c:78 is the pattern.  NOT usleep.c:33-40, which the
+                 comment here used to cite: usleep.c:37's raise(SIGABRT) is dead
+                 code, because kill.c:20 handles only SIGTERM and SIGINT and
+                 usleep.c:38 overwrites the EINVAL it leaves. */
               ULONG sigs = WaitTime(SIGBREAKF_CTRL_C,
-                                    (timeout->tv_sec > 1000) ?
-                                    1000000000 : timeout->tv_sec * 1000000);
+                                    (timeout->tv_sec > MAX_WAIT_SECS) ?
+                                    MAX_WAIT_MICROS :
+                                    timeout->tv_sec * 1000000);
 
               if (sigs & SIGBREAKF_CTRL_C)
                 {
@@ -300,7 +339,16 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
                 return -1;
                 }
               }
-            usleep(timeout->tv_usec);
+
+            /* usleep(0) returns -1 and sets EINVAL (usleep.c:27).  The -1 was
+               dropped -- i is assigned below regardless -- but errno was left
+               at EINVAL on a select() that then returned 0 successfully,
+               undoing the errno = 0 at :216.  tv_usec == 0 means there is
+               nothing to wait for.
+               This also makes select(..., &{0, 0}), the documented poll idiom,
+               return at once with errno untouched. */
+            if (timeout->tv_usec)
+              usleep(timeout->tv_usec);
             i = 0;
           }
         }
