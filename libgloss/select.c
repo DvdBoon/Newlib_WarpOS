@@ -281,10 +281,25 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
           else {
             /* no sockets and no files, just wait */
             if (timeout->tv_sec)
-              /* Same clamp as the one above: tv_sec is an unsigned 32-bit
-                 field, so tv_sec * 1000000 wraps above 4294. */
-              WaitTime(0, (timeout->tv_sec > 1000) ?
-                          1000000000 : timeout->tv_sec * 1000000);
+              {
+              /* WaitTime()'s FIRST ARGUMENT IS A SIGNAL MASK -- powerpc.library
+                 LVO -552, powerpc/powerpc_protos.h:106 -- not a seconds count.
+                 Passing 0 waited on no signal at all, so Ctrl-C could not break
+                 a select() with a timeout and no descriptors: the caller sat
+                 here for the whole delay with no way out. usleep.c:33-40 and
+                 nanosleep.c:43 are the pattern.
+                 Same clamp as the one above: tv_sec is an unsigned 32-bit field,
+                 so tv_sec * 1000000 wraps above 4294. */
+              ULONG sigs = WaitTime(SIGBREAKF_CTRL_C,
+                                    (timeout->tv_sec > 1000) ?
+                                    1000000000 : timeout->tv_sec * 1000000);
+
+              if (sigs & SIGBREAKF_CTRL_C)
+                {
+                errno = EINTR;
+                return -1;
+                }
+              }
             usleep(timeout->tv_usec);
             i = 0;
           }
