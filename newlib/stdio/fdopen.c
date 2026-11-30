@@ -54,6 +54,7 @@ PORTABILITY
 
 #ifdef WARPUP
 extern int * __fp;
+extern int __maxfd;
 #endif
 
 FILE *
@@ -83,6 +84,14 @@ _fdopen_r (struct _reent *ptr,
 #endif
 
 #ifdef WARPUP
+  /* __fp holds __maxfd entries.  The HAVE_FCNTL block above would have
+     rejected a bad fd through _fcntl_r(), but HAVE_FCNTL is not defined for
+     this host, so nothing has validated fd by this point. */
+  if (fd < 0 || fd >= __maxfd)
+    {
+      ptr->_errno = EBADF;
+      return 0;
+    }
   if (!(__fp[fd]))
     {
 #endif

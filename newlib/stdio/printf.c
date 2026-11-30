@@ -84,8 +84,10 @@ void __exit_sem()
   FreeSemaphorePPC(&write_sem);
 }
 
-  __asm__ (".section .init \n .long __init_sem, 140 \n .section .text\n");
-  __asm__ (".section .fini \n .long __exit_sem, 140 \n .section .text\n");
+  static void *const __hunkctor_init_init_sem[2]
+  __attribute__((section(".init"), used)) = { (void *) __init_sem, (void *) 140 };
+  static void *const __hunkctor_fini_exit_sem[2]
+  __attribute__((section(".fini"), used)) = { (void *) __exit_sem, (void *) 140 };
 #endif
 
 #ifdef _NANO_FORMATTED_IO
