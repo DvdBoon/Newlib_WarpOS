@@ -164,6 +164,18 @@ struct FileInfoBlock fib;  /* longword-aligned! */
 	__fp[fd] = (int)fp;
         return fd;
       }
+      else if (flags & (O_WRONLY|O_RDWR|O_TRUNC|O_APPEND)) {
+        /* POSIX requires an open for writing to fail when write permission
+           is denied.  On AmigaOS the owner bits are inverted: FIBF_WRITE
+           set means write is NOT allowed.  Examine() above already filled
+           fib, so this needs no extra DOS call.  Without this check the
+           open succeeds and only the later write fails with EACCES. */
+        if (fib.fib_Protection & FIBF_WRITE) {
+          UnLock(lock);
+          errno = EACCES;
+          return -1;
+        }
+      }
     }
     if (!(fh = OpenFromLock(lock)))
       UnLock(lock);
