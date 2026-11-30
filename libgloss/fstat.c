@@ -6,6 +6,8 @@
 
 
 #include "config.h"
+#include "bsdsocket.h"
+#include "sockstat.h"
 #include <_ansi.h>
 #include <_syslist.h>
 #include <sys/types.h>
@@ -35,13 +37,27 @@ int _fstat (int fd, struct stat *st)
 
   if (fd >= __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
   {
-    errno = EBADF; 
+    errno = EBADF;
+    return -1;
+  }
+
+  /* A socket descriptor keeps the AmiTCP socket number in _handle, not a BPTR
+     (socket2fd.c:46 does fp->_handle = s), so it has to be answered here --
+     before anything below treats _handle as a FileHandle and BADDR()s it.
+     Every other fd-layer entry point already branches on this flag; read.c:37-41
+     is the pattern, and __init_bsdsocket() hands back the socket number. */
+  if (fp->_fdflags & FDFL_SOCKET)
+  {
+    int n;
+
+    if ((n = __init_bsdsocket(fd)) >= 0)
+      return __sockstat(n, st);
     return -1;
   }
 
   if (!(handle = fp->_handle))
   {
-    errno = ENOENT; 
+    errno = ENOENT;
     return -1;
   }
 
