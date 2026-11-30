@@ -61,5 +61,7 @@ void __exitchdir(void)
   if (havelock) UnLock(CurrentDir(oldlock));
 }
 
-__asm__ (".section .init \n .long __initchdir, 190 \n .section .text\n");
-__asm__ (".section .fini \n .long __exitchdir, 190 \n .section .text\n");
+static void *const __hunkctor_init_initchdir[2]
+  __attribute__((section(".init"), used)) = { (void *) __initchdir, (void *) 190 };
+static void *const __hunkctor_fini_exitchdir[2]
+  __attribute__((section(".fini"), used)) = { (void *) __exitchdir, (void *) 190 };

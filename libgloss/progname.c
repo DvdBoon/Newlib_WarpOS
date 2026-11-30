@@ -44,4 +44,5 @@ void setprogname(const char *name)
     strcpy(__progname,name);
 }
 
-  __asm__ (".section .init \n .long _INIT_3_progname, 170 \n .section .text\n");
+  static void *const __hunkctor_init_INIT_3_progname[2]
+  __attribute__((section(".init"), used)) = { (void *) _INIT_3_progname, (void *) 170 };

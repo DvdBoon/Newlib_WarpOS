@@ -139,5 +139,7 @@ struct dirent *readdir(DIR *d)
   return NULL;
 }
 
-  __asm__ (".section .init \n .long _INIT_5_dirlist, 180 \n .section .text\n");
-  __asm__ (".section .fini \n .long _EXIT_5_dirlist, 180 \n .section .text\n");
+  static void *const __hunkctor_init_INIT_5_dirlist[2]
+  __attribute__((section(".init"), used)) = { (void *) _INIT_5_dirlist, (void *) 180 };
+  static void *const __hunkctor_fini_EXIT_5_dirlist[2]
+  __attribute__((section(".fini"), used)) = { (void *) _EXIT_5_dirlist, (void *) 180 };

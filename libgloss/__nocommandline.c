@@ -160,5 +160,7 @@ void __exitcommandline(void)
     }
 }
 
-  __asm__ (".section .init \n .long __initcommandline, 150 \n .section .text\n");
-  __asm__ (".section .fini \n .long __exitcommandline, 150 \n .section .text\n");
+  static void *const __hunkctor_init_initcommandline[2]
+  __attribute__((section(".init"), used)) = { (void *) __initcommandline, (void *) 150 };
+  static void *const __hunkctor_fini_exitcommandline[2]
+  __attribute__((section(".fini"), used)) = { (void *) __exitcommandline, (void *) 150 };

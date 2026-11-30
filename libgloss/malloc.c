@@ -73,5 +73,7 @@ void __exitmalloc(void)
 	DeletePoolPPC(__mempool);
 }
 
-  __asm__ (".section .init \n .long __initmalloc, 110 \n .section .text\n");
-  __asm__ (".section .fini \n .long __exitmalloc, 110 \n .section .text\n");
+  static void *const __hunkctor_init_initmalloc[2]
+    __attribute__((section(".init"), used)) = { (void *) __initmalloc, (void *) 110 };
+  static void *const __hunkctor_fini_exitmalloc[2]
+    __attribute__((section(".fini"), used)) = { (void *) __exitmalloc, (void *) 110 };
