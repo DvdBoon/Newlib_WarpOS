@@ -11,6 +11,7 @@
 #pragma pack(push,2)
 #include <dos/dos.h>
 #include <proto/dos.h>
+#include <powerpc/powerpc_protos.h>
 #include <devices/timer.h>
 #pragma pack(pop)
 
@@ -273,7 +274,7 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
           else {
             /* no sockets and no files, just wait */
             if (timeout->tv_sec)
-              Delay(timeout->tv_sec * TICKS_PER_SECOND);
+              WaitTime(0, timeout->tv_sec * 1000000);
             usleep(timeout->tv_usec);
             i = 0;
           }
