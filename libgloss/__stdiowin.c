@@ -189,7 +189,8 @@ int __mystat(struct stat *buf,struct FileInfoBlock *fib)
    buf->st_atime=buf->st_mtime=buf->st_ctime=
     ((fib->fib_Date.ds_Days+2922)*1440+fib->fib_Date.ds_Minute)*60+
      fib->fib_Date.ds_Tick/TICKS_PER_SECOND;
-   buf->st_spare1=buf->st_spare2=buf->st_spare3=0;
+//   buf->st_spare1=buf->st_spare2=buf->st_spare3=0;
+   buf->st_atim.tv_nsec=buf->st_mtim.tv_nsec=buf->st_ctim.tv_nsec=0;
    buf->st_blksize=512;
    buf->st_blocks=fib->fib_NumBlocks;
    return 0;
@@ -202,7 +203,11 @@ char __stdiowin[]="NIL:";
 
 /* Add these three functions to the lists */
 
-  __asm__ (".section .init \n .long __initamigapath, 160 \n .section .text\n");
-  __asm__ (".section .fini \n .long doexit, 210 \n .section .text\n");
-  __asm__ (".section .init \n .long __init_fd, 130 \n .section .text\n");
-  __asm__ (".section .fini \n .long __exit_fd, 130 \n .section .text\n");
+  static void *const __hunkctor_init_initamigapath[2]
+  __attribute__((section(".init"), used)) = { (void *) __initamigapath, (void *) 160 };
+  static void *const __hunkctor_fini_doexit[2]
+  __attribute__((section(".fini"), used)) = { (void *) doexit, (void *) 210 };
+  static void *const __hunkctor_init_init_fd[2]
+  __attribute__((section(".init"), used)) = { (void *) __init_fd, (void *) 130 };
+  static void *const __hunkctor_fini_exit_fd[2]
+  __attribute__((section(".fini"), used)) = { (void *) __exit_fd, (void *) 130 };
