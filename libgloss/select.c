@@ -102,7 +102,14 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
     nfds = __maxfd;
 
   if (timeout) {
-    if (timeout->tv_sec < 0 || timeout->tv_usec < 0) {
+    /* tv_sec and tv_usec are both UNSIGNED here: sys/_timeval.h:62-63 maps
+       these names onto the AmigaOS struct's tv_secs/tv_micro.  The old test
+       was "tv_sec < 0 || tv_usec < 0", which -Wtype-limits reported as always
+       false.  POSIX requires tv_usec in [0,1000000), and a negative value
+       handed in arrives as a large unsigned, so the range test catches what
+       the sign test was reaching for.  tv_sec is deliberately NOT rejected:
+       :232 clamps a large one rather than failing, and so does :277 now. */
+    if (timeout->tv_usec >= 1000000) {
       errno = EINVAL;
       return -1;
     }
@@ -274,7 +281,10 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
           else {
             /* no sockets and no files, just wait */
             if (timeout->tv_sec)
-              WaitTime(0, timeout->tv_sec * 1000000);
+              /* Same clamp as the one above: tv_sec is an unsigned 32-bit
+                 field, so tv_sec * 1000000 wraps above 4294. */
+              WaitTime(0, (timeout->tv_sec > 1000) ?
+                          1000000000 : timeout->tv_sec * 1000000);
             usleep(timeout->tv_usec);
             i = 0;
           }
