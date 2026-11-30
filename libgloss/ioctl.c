@@ -15,6 +15,7 @@
 #include "bsdsocket.h"
 
 extern int * __fp;
+extern int __maxfd;
 
 int ioctl(int fd, unsigned long request, ...)
 {
@@ -22,8 +23,11 @@ int ioctl(int fd, unsigned long request, ...)
   va_list vl;
   char *arg;
 
-  if (!(fp = (FILE *) __fp[fd]))
+  if (fd >= __maxfd || fd < 0 || !(fp = (FILE *) __fp[fd]))
+    {
+    errno = EBADF;
     return -1;
+    }
 
   va_start(vl,request);
   arg = va_arg(vl,char *);

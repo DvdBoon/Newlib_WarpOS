@@ -11,8 +11,10 @@
 
 #include "bsdsocket.h"
 #include <stdio.h>
+#include <errno.h>
 
 extern int * __fp;
+extern int __maxfd;
 
 int getfd (void);
 FILE  *__sfp (struct _reent *);
@@ -22,8 +24,17 @@ int dup2_r(struct _reent *ptr, int oldd, int newd)
 {
   FILE *oldfp, *newfp;
 
-  if (!(oldfp = (FILE *)__fp[oldd]))
+  if (oldd >= __maxfd || oldd < 0 || !(oldfp = (FILE *)__fp[oldd]))
+    {
+    errno = EBADF;
     return -1;
+    }
+
+  if (newd >= __maxfd || newd < 0)
+    {
+    errno = EBADF;
+    return -1;
+    }
 
   if (newfp = (FILE *)__fp[newd]) 
     close(newd);

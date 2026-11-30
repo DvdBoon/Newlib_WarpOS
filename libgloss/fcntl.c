@@ -21,6 +21,7 @@
 #include "fdflags.h"
 
 extern int * __fp;
+extern int __maxfd;
 
 int getfd (void);
 
@@ -30,8 +31,13 @@ int fcntl(int fd, int cmd, ...)
   int newfd,rc=0;
   FILE * fp;
 
-  if (!(fp = (FILE *)__fp[fd]))
+  /* __fp holds __maxfd entries, so fd must be below it - the same guard
+     read.c, write.c, lseek.c and the rest use. */
+  if (fd >= __maxfd || fd < 0 || !(fp = (FILE *)__fp[fd]))
+    {
+    errno = EBADF;
     return -1;
+    }
 
   va_start(vl,cmd);
 

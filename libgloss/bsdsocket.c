@@ -24,6 +24,7 @@
 #include <errno.h>
 
 extern int * __fp;
+extern int __maxfd;
 
 struct Library *SocketBase = NULL;
 
@@ -64,7 +65,7 @@ int __init_bsdsocket(int s)
 
   if (s != -1) {
     /* check if 's' is a socket and return AmiTCP socket-fd */
-    if (__fp[s]) {
+    if (s >= 0 && s < __maxfd && __fp[s]) {
       fp = (FILE *)__fp[s];
       if (fp->_fdflags & FDFL_SOCKET) {
         return fp->_handle;
