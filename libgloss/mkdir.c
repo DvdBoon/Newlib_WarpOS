@@ -14,6 +14,8 @@
 #include <proto/dos.h>
 #pragma pack(pop)
 
+#include "prot.h"
+
 extern char *__amigapath(const char *path);
 extern void __seterrno(void);
 
@@ -51,7 +53,11 @@ int mkdir(const char *name, mode_t mode)
 
   if ((fl=CreateDir((STRPTR)dos_name)))
     {
-    UnLock(fl); ret=chmod(dos_name,mode);
+    /* POSIX: mkdir()'s mode is modified by the file mode creation mask.
+       chmod() must NOT mask (it sets the mode exactly, chmod.c:25), so the
+       masking belongs here -- open.c:205 does the same with the same helper.
+       Before this, mkdir(p,0777) under umask 0022 produced 0777. */
+    UnLock(fl); ret=chmod(dos_name,__get_masked_prot(mode));
     }
   else
     {
