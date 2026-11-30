@@ -20,6 +20,7 @@
 #define NSEC_PER_USEC   1000            /* nanoseconds per microsecond */
 #define USEC_PER_SEC    1000000         /* microseconds per second */
 #define NSEC_PER_SEC    1000000000      /* nanoseconds per second */
+#define MAX_CHUNK_SECS  1000            /* 1000 * USEC_PER_SEC fits a ULONG */
 
 /* const on the first argument, to match the two declarations that exist:
    time.h:210 "int nanosleep (const struct timespec *rqtp, struct timespec *rmtp)"
@@ -33,8 +34,10 @@ int nanosleep(const struct timespec *requested_time, struct timespec *remaining_
   struct timeval reqtv;
   struct timeval f,s;
   long rs = 0, ru = 0 ;
-  int rc;
-  int mydelay;
+  int rc = 0;
+  ULONG sigs = 0;
+  time_t secsleft;
+  unsigned long usecpart;
 
   /* tv_nsec must be in [0, 1000000000).  The bound was "> NSEC_PER_SEC", which
      accepted exactly one second of nanoseconds, and nothing rejected a negative
@@ -55,38 +58,84 @@ int nanosleep(const struct timespec *requested_time, struct timespec *remaining_
   if (remaining_time != NULL)
     GetSysTimePPC(&f);
 
-  mydelay = requested_time->tv_sec * USEC_PER_SEC;
-  mydelay = mydelay + (requested_time->tv_nsec / NSEC_PER_USEC);
-  rc = WaitTime(SIGBREAKF_CTRL_C, mydelay);
+  /* This was "mydelay = requested_time->tv_sec * USEC_PER_SEC" into an int, so
+     a request above about 2147 seconds overflowed and the wait was wrong.  The
+     wait is now split into whole-second chunks of at most MAX_CHUNK_SECS, each
+     of which fits a ULONG as microseconds, followed by the sub-second part.  No
+     product of the full request is ever formed.
+     WaitTime()'s first argument is a SIGNAL MASK (powerpc.library LVO -552,
+     powerpc/powerpc_protos.h:106); myWaitTime waits on "signals | SIGF_WAIT"
+     (powerpclib/lib/functionsppc.c:2612), so a mask of 0 would make this
+     uninterruptible.  usleep.c:33-40 is the pattern. */
+  secsleft = requested_time->tv_sec;
+  usecpart = (unsigned long)(requested_time->tv_nsec / NSEC_PER_USEC);
 
-  if (rc != 0)
+  while (secsleft > 0)
+    {
+    unsigned long chunk = (secsleft > MAX_CHUNK_SECS)
+                        ? MAX_CHUNK_SECS : (unsigned long)secsleft;
+
+    sigs = WaitTime(SIGBREAKF_CTRL_C, chunk * USEC_PER_SEC);
+    if (sigs & SIGBREAKF_CTRL_C)
+      break;
+    secsleft -= chunk;
+    }
+
+  if (!(sigs & SIGBREAKF_CTRL_C) && usecpart)
+    sigs = WaitTime(SIGBREAKF_CTRL_C, usecpart);
+
+  if (sigs & SIGBREAKF_CTRL_C)
     {
     if (remaining_time != NULL)
       {
-      unsigned long reqtotal, ftotal, stotal, elapsed, remain;
+      unsigned long esec, eusec;
 
       GetSysTimePPC(&s);
 
-      /* Done in total microseconds rather than per field.  The old form,
-         "rs = reqtv.tv_sec - (s.tv_sec-f.tv_sec)" with a separate microsecond
-         line, borrowed wrongly: tv_sec and tv_usec are UNSIGNED here
-         (sys/_timeval.h maps them onto the AmigaOS tv_secs/tv_micro), so
-         s.tv_usec < f.tv_usec wrapped, and "ru %= 1000000L" on a negative value
-         stayed negative -- tv_nsec must not be.
-         This shares mydelay's existing range limit: mydelay is an int, so a
-         request above about 2147 seconds already cannot be expressed. */
-      reqtotal = (unsigned long)reqtv.tv_sec * USEC_PER_SEC
-               + (unsigned long)reqtv.tv_usec;
-      ftotal   = (unsigned long)f.tv_sec * USEC_PER_SEC
-               + (unsigned long)f.tv_usec;
-      stotal   = (unsigned long)s.tv_sec * USEC_PER_SEC
-               + (unsigned long)s.tv_usec;
+      /* Elapsed as a (seconds, microseconds) pair, borrowing by hand.  No
+         product is formed, so a request longer than 4294 seconds is still
+         handled.  tv_sec and tv_usec are UNSIGNED here (sys/_timeval.h maps
+         them onto the AmigaOS tv_secs/tv_micro), so a clock that appears to go
+         backwards would wrap -- that case is taken as "nothing elapsed".
+         The old code did "rs = reqtv.tv_sec - (s.tv_sec-f.tv_sec)" with a
+         separate microsecond line and "ru %= 1000000L", which left tv_nsec
+         negative whenever s.tv_usec < f.tv_usec. */
+      if (s.tv_sec < f.tv_sec)
+        {
+        esec = 0;
+        eusec = 0;
+        }
+      else if (s.tv_usec >= f.tv_usec)
+        {
+        esec  = (unsigned long)(s.tv_sec - f.tv_sec);
+        eusec = (unsigned long)(s.tv_usec - f.tv_usec);
+        }
+      else if (s.tv_sec > f.tv_sec)
+        {
+        esec  = (unsigned long)(s.tv_sec - f.tv_sec) - 1UL;
+        eusec = USEC_PER_SEC - (unsigned long)(f.tv_usec - s.tv_usec);
+        }
+      else
+        {
+        esec = 0;                       /* same second, clock went backwards */
+        eusec = 0;
+        }
 
-      elapsed = (stotal >= ftotal) ? (stotal - ftotal) : 0;
-      remain  = (reqtotal > elapsed) ? (reqtotal - elapsed) : 0;
+      rs = (long)reqtv.tv_sec  - (long)esec;
+      ru = (long)reqtv.tv_usec - (long)eusec;
 
-      rs = (long)(remain / USEC_PER_SEC);
-      ru = (long)(remain % USEC_PER_SEC);
+      if (ru < 0)
+        {
+        ru += USEC_PER_SEC;
+        rs--;
+        }
+
+      /* the wait can overrun the request; POSIX has no negative remainder */
+      if (rs < 0)
+        {
+        rs = 0;
+        ru = 0;
+        }
       }
 
     errno = EINTR;
