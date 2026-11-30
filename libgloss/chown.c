@@ -43,6 +43,7 @@ chown (const char *path,
       }
       else {
       __seterrno();
+      UnLock(lock);		/* SetOwner() failed: do not leak the lock */
       }
     }
     else {
