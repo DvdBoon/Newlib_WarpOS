@@ -70,5 +70,23 @@ char *getpass(const char *prompt)
     return pwdbuf;
   }
 
+  /* TWO DEFECTS ON THIS PATH, and the leak is the worse one.  When
+     Open("CONSOLE:") succeeded above, cons is 1 and in holds an open file
+     handle -- but the Close(in) is inside the success branch, so every
+     getpass() that got a console and then failed SetMode() leaked that
+     handle for the life of the program.
+     And SUSv2 requires errno set when getpass() returns a null pointer.
+     ENOTTY ("Not a character device", sys/errno.h:57) is what the condition
+     is: SetMode(in, DOSTRUE) is the call that puts a console into raw mode,
+     and it fails when the handle is not an interactive console.
+     NOT __seterrno(): whether SetMode() sets IoErr() on failure is something
+     I could not check, and __seterrno() answers an unset IoErr() with EPERM
+     rather than leaving errno alone -- its loop walks _errortable to the
+     "0, EPERM" terminator (open.c, __seterrno) -- so it would quietly report
+     "operation not permitted" for a non-console. */
+  errno = ENOTTY;
+  if (cons)
+    Close(in);
+
   return NULL;
 }
