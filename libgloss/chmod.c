@@ -31,10 +31,13 @@ int chmod(const char *path,mode_t mode)
   if (cpath == NULL)
     return -1;			/* ENOMEM is already set */
 
+  /* The blanket "errno = EACCES" that used to be here is gone: __set_prot()
+     now calls __seterrno(), so the real DOS error arrives -- ENOENT for a
+     missing path rather than "permission denied" for everything.  EACCES is
+     still what a genuinely protected file produces, through open.c:68-70's
+     ERROR_*_PROTECTED entries. */
   if (__set_prot((STRPTR)cpath, mode) < 0)
-    {
-    errno = EACCES;
-    return -1;
-    }
+    return -1;			/* __set_prot() has set errno */
+
   return 0;
 }

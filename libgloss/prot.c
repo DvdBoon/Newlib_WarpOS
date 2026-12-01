@@ -15,6 +15,8 @@
 
 #include <sys/stat.h>
 
+extern void __seterrno(void);
+
 static mode_t __umask = S_IWGRP|S_IWOTH;  /* default umask */
 
 mode_t __prot2mode(unsigned long p)
@@ -55,7 +57,22 @@ unsigned long __mode2prot(mode_t m)
 
 int __set_prot(char *name,mode_t mode)
 {
-  return SetProtection((STRPTR)name,__mode2prot(mode)) ? 0 : -1;
+  if (SetProtection((STRPTR)name,__mode2prot(mode)))
+    return 0;
+
+  /* This used to be "return SetProtection(...) ? 0 : -1" with errno LEFT
+     ALONE, so every caller got a bare -1.  chmod() papered over it by setting
+     EACCES for any failure, which is why chmod() on a file that does not exist
+     reported "permission denied": MEASURED, guardtest block 2 printed errno 13
+     where POSIX requires ENOENT.  __seterrno() (open.c) maps IoErr() through
+     _errortable, and open.c:51-52 already has ERROR_DIR_NOT_FOUND and
+     ERROR_OBJECT_NOT_FOUND mapped to ENOENT, so the right value was one call
+     away the whole time.
+     __set_masked_prot() below forwards this function, so it is fixed by the
+     same line -- and both are exported from libglosswos.a, so a caller outside
+     this tree gets a real errno too. */
+  __seterrno();
+  return -1;
 }
 
 

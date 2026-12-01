@@ -63,7 +63,18 @@ int _close(int file)
           }
 
         if (havename)
+          {
+          /* The comment above says a failure to set the protection must not
+             fail the close, and this call's result is deliberately discarded.
+             Now that __set_prot() sets errno, discarding the result is not
+             enough: without this save/restore a SUCCESSFUL close() would
+             return 0 with errno set, which is exactly the defect fixed in
+             select.c where usleep(0) left EINVAL behind. */
+          int saved_errno = errno;
+
           __set_prot(namebuf, (mode_t)fp->_amode);
+          errno = saved_errno;
+          }
         }
         fp->_handle = 0;
         fp->_fdflags = 0;
