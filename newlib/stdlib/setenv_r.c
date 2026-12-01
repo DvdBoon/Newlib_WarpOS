@@ -198,7 +198,23 @@ _unsetenv_r (struct _reent *reent_ptr,
      unsetenv is defined to succeed for a name that does not exist.  The
      generic body below loops on _findenv_r until the name is gone, which
      cannot terminate against a GetVar-backed _findenv_r.  */
-  DeleteVar((STRPTR)name, LV_VAR);
+
+  /* TWO calls, not one.  DeleteVar INPUTS: "The default (control=LV_VAR) is
+     to delete a local variable first, if one is found, otherwise delete a
+     global variable" - i.e. one entry per call.  _setenv_r:97 always creates
+     a LOCAL (SetVar's default scope), so a name that also exists globally in
+     ENV: ends up in BOTH scopes, and a single default call would remove only
+     the local.  getenv reads local then global (GetVar INPUTS), so it would
+     then return the OLD GLOBAL VALUE after an unsetenv that reported success.
+     The scope flags are mutually exclusive, so clearing both needs two calls.
+
+     GVF_SAVE_VAR is deliberately NOT passed: setenv never writes ENVARC:, so
+     unsetenv must not delete from it either - that would destroy a saved
+     variable the process never created.  Deleting the ENV: global is already
+     this port's behaviour for a name with no local (measured 1 Dec 2026), so
+     this only makes that behaviour consistent when a local exists too.  */
+  DeleteVar((STRPTR)name, LV_VAR | GVF_LOCAL_ONLY);
+  DeleteVar((STRPTR)name, LV_VAR | GVF_GLOBAL_ONLY);
 
   return 0;
 #else
