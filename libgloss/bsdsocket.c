@@ -39,9 +39,20 @@ void _EXIT_4_bsdsocket(void)
 
 int __init_bsdsocket(int s)
 {
-  static char prgname[256];
   FILE * fp;
-  errno = EACCES; /* @@@ */
+
+  /* This function used to open by assigning EACCES to errno, carrying the
+     author's own @@@ placeholder marker, and clear it again at the success
+     point below -- so BOTH failure returns carried EACCES out: every socket
+     call on a machine with no TCP stack reported "permission denied".
+     ENETDOWN (115, "Network interface is not configured") is what actually
+     happened, and it is now set on each failure path instead of armed up
+     here.  The dead "static char prgname[256]" went with it: nothing ever
+     read it, getprogname() being called directly below.  It cost NOTHING at
+     runtime and this comment first claimed otherwise -- measured, .bss is 0
+     bytes in the object both before and after, and the symbol is absent from
+     the old object entirely, so gcc had already dropped the unused static at
+     -O2.  Removing it is source tidying, not a saving. */
   if (!SocketBase) {
     struct TagItem tags[3];
 
@@ -54,11 +65,14 @@ int __init_bsdsocket(int s)
       if (SocketBaseTagList(tags) != 0) {
         CloseLibrary(SocketBase);
         SocketBase = NULL;
+        errno = ENETDOWN;
         return -1;
       }
     }
-    else
+    else {
+      errno = ENETDOWN;
       return -1;
+    }
   }
 
   errno = 0;

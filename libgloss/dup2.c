@@ -54,10 +54,15 @@ int dup2_r(struct _reent *ptr, int oldd, int newd)
           __fp[newd] = (int)newfp;
           return newd;
         }
-        else
-          errno = Errno();
-          CloseSocket(dupsock);
+        /* Same inversion as dup.c:50 and the same fix: __sfp() failing is
+           ENOMEM, not a socket error, and the duplicate still has to be
+           closed. */
+        CloseSocket(dupsock);
       }
+      else
+        /* Dup2Socket() itself failed -- Errno() belongs here, and nothing set
+           it before. */
+        errno = Errno();
     }
     return -1;
   }

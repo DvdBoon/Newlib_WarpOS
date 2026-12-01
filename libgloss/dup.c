@@ -47,10 +47,20 @@ int dup_r(struct _reent *ptr, int oldd)
           __fp[newd] = (int)newfp;
           return newd;
         }
-        else
-          errno = Errno();
-          CloseSocket(dupsock);
+        /* __sfp() failed, which is newlib out of FILE structures and sets
+           ENOMEM.  This used to overwrite it with errno = Errno(), the socket
+           library's unrelated last error -- the same inversion fixed in
+           socket.c and accept.c (21ca34a).  The duplicate must still be
+           closed or it is lost for the life of the program, and the missing
+           braces made that line look like part of the else when it is reached
+           only because the branch above returns. */
+        CloseSocket(dupsock);
       }
+      else
+        /* Dup2Socket() ITSELF failed, and this is where Errno() belongs.  No
+           errno was set here at all: control fell to the return below with
+           whatever errno happened to hold. */
+        errno = Errno();
     }
     return -1;
   }
