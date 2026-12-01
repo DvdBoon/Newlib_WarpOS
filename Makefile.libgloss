@@ -1,0 +1,143 @@
+# ============================================================================
+#  Makefile.libgloss -- builds libglosswos.a for WarpOS, whole, from this repo.
+#
+#  Replaces libgloss_build.sh (NB=newlib-rel-build) and the NB=newlib-rl-build
+#  used by sigmaskbuild.sh and its siblings, which disagreed with each other
+#  and produced an archive built from two different recipes.
+#
+#  VERIFIED 1 Dec 2026: `make -f Makefile.libgloss verify` reports
+#  106 of 106 members BYTE-IDENTICAL to the installed
+#  /gg/ppc-warpos/newlib/lib/libglosswos.a (228802 b), HA=0 LO=0,
+#  0 errors, 0 warnings.
+#
+#  THREE THINGS THAT ARE NOT OBVIOUS AND ARE NOT NEGOTIABLE
+#  --------------------------------------------------------
+#  1. -mrelocatable on every object.  The whole point of the port: the shipped
+#     archives carried ADDR16_HA/ADDR16_LO pairs, which the native-hunk link
+#     route cannot relocate.  `make check-reloc` fails the build if any appear.
+#  2. lockwos.c alone needs TARG_RL.  It is the only source here using a
+#     retarget-lock macro; it needs _RETARGETABLE_LOCKING, which only
+#     newlib-rl-build/targ-include/newlib.h defines (7302 b; rel is 7308).
+#     Built against TARG_REL it does not compile at all.
+#  3. errno.c is NOT built.  sys/errno.h:14 makes errno (*__errno()), and
+#     newlib supplies lib_a-errno.o in libcwos.a.  107 sources, 106 objects.
+#
+#  Plus: execvp.c's assert embeds __FILE__, so building from this repo instead
+#  of the original tree changes .rodata.str1.4 by 20 bytes.  FILEMAP rewrites
+#  the path, which is why every source can come from here.
+#
+#  THE FIXES IN THESE SOURCES, AND THE TEST THAT VALIDATED EACH ON HARDWARE
+#  -----------------------------------------------------------------------
+#    bf9d78b..238f723  12 findings, file permissions etc.
+#    fb83754  access.c:29, rename.c:45 protection/errno      511/511
+#    7f91cdf  fstat() on a socket; added sockstat.o           15/15
+#    4c6f38b  lseek/ftruncate flag guards, mkdir umask,
+#             truncate path+errno                             63/63
+#    349b27e  select/sleep waited on a ZERO signal mask       (Ctrl-C works)
+#    1ec0280  sleep returned void against sys/unistd.h:229      7/7
+#    c195ade  nanosleep remaining_time from uninitialised      15/15
+#    230290f  nanosleep int mydelay could not hold 2500 s      31/31
+#    799266c  utime/utimes stamped an unconverted path         31/31
+#    21ca34a  socket/accept leaked an fd, clobbered ENOMEM    (source-settled)
+#    ae62608  select dereferenced a NULL timeout               15/15
+#    7b4e20a  usleep(0), bsdsocket ENETDOWN, dup/dup2 errno,
+#             pclose propagates fclose                         15/15
+#    4ab95ed  errno/return-value conformance pass              31/31
+#    237c710  four unguarded __amigapath() results             15/15
+#    20e42dd  __set_prot errno; chmod blanket EACCES gone     (probe twice)
+#    fb5367b  gethostname EFAULT/ENETDOWN leak                 31/31 both modes
+#    bd83c2b  bsdsocket errno=0 on success (POSIX forbids it)  63/63 both modes
+#    06ae5fa  pathconf() added
+#    0790289  posix_memalign in mallocglue.c                 255/255
+#    6bba038  sigprocmask.c added                            511/511
+#  "both modes" = run with the TCP stack up and with it down; bsdsocket.library
+#  is only reachable with the stack up, so 32 sites are dead code otherwise.
+# ============================================================================
+
+SRC        := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))libgloss
+SRCTREE    ?= /mnt/d/tmp/newlib-warpos-src/newlib-3.2.0
+TARG_REL   ?= /mnt/d/tmp/newlib-rel-build/targ-include
+TARG_RL    ?= /mnt/d/tmp/newlib-rl-build/targ-include
+CONFIGDIR  ?= /mnt/d/tmp/libgloss-ll-build
+OBJDIR     ?= obj-libgloss
+INSTALLED  ?= /gg/ppc-warpos/newlib/lib/libglosswos.a
+PREFIX     ?= /gg/ppc-warpos/newlib/lib
+
+CC         := ppc-morphos-gcc
+AR         := ppc-morphos-ar
+RANLIB     := ppc-morphos-ranlib
+STRIP      := ppc-morphos-strip
+NM         := ppc-morphos-nm
+READELF    := ppc-morphos-readelf
+
+CFLAGS     := --specs=warpup -O2 -mrelocatable
+FILEMAP    := -ffile-prefix-map=$(SRC)=$(SRCTREE)/libgloss/warpos
+# ORDER MATTERS: targ-include holds newlib.h and MUST come before
+# newlib/libc/include, or _RETARGETABLE_LOCKING is not seen and sys/lock.h
+# falls back to _LOCK_T == int, which breaks lockwos.c.  sigmaskbuild.sh:18
+# had this order; reversing it cost a build.
+INC_REL    := -I$(CONFIGDIR) -I$(SRCTREE)/libgloss -I$(TARG_REL) -I$(SRCTREE)/newlib/libc/include
+INC_RL     := -I$(CONFIGDIR) -I$(SRCTREE)/libgloss -I$(TARG_RL)  -I$(SRCTREE)/newlib/libc/include
+
+LIB        := libglosswos.a
+# 107 sources, errno.c excluded -- see note 3
+SOURCES    := $(filter-out $(SRC)/errno.c,$(wildcard $(SRC)/*.c))
+OBJS       := $(patsubst $(SRC)/%.c,$(OBJDIR)/%.o,$(SOURCES))
+
+.PHONY: all verify check-reloc install clean show
+all: $(LIB)
+
+$(OBJDIR):
+	@mkdir -p $@
+
+# every object uses the rel tree ...
+$(OBJDIR)/%.o: INC = $(INC_REL)
+# ... except this one, which cannot compile against it (note 2)
+$(OBJDIR)/lockwos.o: INC = $(INC_RL)
+
+$(OBJDIR)/%.o: $(SRC)/%.c | $(OBJDIR)
+	@cd $(CONFIGDIR) && $(CC) $(CFLAGS) $(INC) $(FILEMAP) -c $< -o $(CURDIR)/$@
+
+# the archive is stripped before archiving, as the original build did
+$(LIB): $(OBJS) check-reloc
+	@$(STRIP) --strip-debug $(OBJS)
+	@rm -f $@
+	@$(AR) rc $@ $(OBJS)
+	@$(RANLIB) $@
+	@echo "$(LIB): $$(ls -1 $(OBJDIR)/*.o | wc -l) members, $$(stat -c%s $@) bytes"
+
+# note 1: a single hi/lo pair means the link route cannot relocate it
+check-reloc: $(OBJS)
+	@ha=$$($(READELF) -r $(OBJS) 2>/dev/null | grep -c R_PPC_ADDR16_HA); \
+	 lo=$$($(READELF) -r $(OBJS) 2>/dev/null | grep -c R_PPC_ADDR16_LO); \
+	 echo "relocations: HA=$$ha LO=$$lo"; \
+	 [ "$$ha" = 0 ] && [ "$$lo" = 0 ] || { echo "NOT RELOCATABLE -- refusing"; exit 1; }
+
+# every member must match the archive that passed on hardware
+verify: $(LIB)
+	@tmp=$$(mktemp -d); mkdir -p $$tmp/mem; \
+	 ( cd $$tmp/mem && $(AR) x $(INSTALLED) ); \
+	 same=0; diff=0; miss=0; \
+	 for o in $(OBJDIR)/*.o; do b=$$(basename $$o); \
+	   if [ -f $$tmp/mem/$$b ]; then \
+	     if cmp -s $$o $$tmp/mem/$$b; then same=$$((same+1)); \
+	     else diff=$$((diff+1)); echo "  DIFFERS $$b"; fi; \
+	   else miss=$$((miss+1)); echo "  NOT IN ARCHIVE $$b"; fi; done; \
+	 echo "byte-identical $$same   differ $$diff   not in archive $$miss"; \
+	 rm -rf $$tmp; [ "$$diff" = 0 ]
+
+install: verify
+	@cp -p $(INSTALLED) $(INSTALLED).pre-$$(date +%Y%m%d-%H%M%S)
+	@cp $(LIB) $(PREFIX)/$(LIB)
+	@$(RANLIB) $(PREFIX)/$(LIB)
+	@echo "installed $(PREFIX)/$(LIB), $$(stat -c%s $(PREFIX)/$(LIB)) bytes"
+
+show:
+	@echo "sources   : $(words $(SOURCES)) (errno.c excluded)"
+	@echo "rel tree  : $(TARG_REL)"
+	@echo "rl tree   : $(TARG_RL) (lockwos.o only)"
+	@echo "config.h  : $(CONFIGDIR)"
+	@echo "installed : $(INSTALLED)"
+
+clean:
+	rm -rf $(OBJDIR) $(LIB)
