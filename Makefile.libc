@@ -1,0 +1,168 @@
+# ============================================================================
+#  Makefile.libc -- builds libcwos.a for WarpOS from the configured newlib
+#  build tree plus the three corrections that tree cannot supply.
+#
+#  A plain `make` in the newlib tree does NOT produce the installed archive.
+#  Measured 1 Dec 2026, rebuilt libc.a (612 members) against installed
+#  libcwos.a (617 members, 1260832 b): 610 byte-identical, and then
+#
+#    1. lib_a-setenv_r.o DIFFERS.  The tree's newlib/libc/stdlib/setenv_r.c:201
+#       still has the single `DeleteVar((STRPTR)name, LV_VAR);`.  This repo's
+#       newlib/stdlib/setenv_r.c has the two-call form, GVF_LOCAL_ONLY then
+#       GVF_GLOBAL_ONLY, because DeleteVar removes ONE entry per call and
+#       _setenv_r always creates a local -- so a name in both scopes survived
+#       unsetenv and getenv then returned the old global.  Fixed in 7f18e53,
+#       31/31 on hardware (gvar2test).  This Makefile compiles the REPO copy.
+#
+#    2. lib_a-lock.o appears in a rebuild and is NOT in the installed archive.
+#       newlib/libc/misc/lock.c declares all ten __retarget_lock_* functions at
+#       :25-43; libglosswos.a's lockwos.o defines those same ten for WarpOS.
+#       Shipping both puts two definitions of the lock API in one link.  This
+#       Makefile drops it.
+#
+#    3. The six posix members are in the installed archive and no build makes
+#       them: lib_a-{regcomp,regexec,regfree,regerror,collate,collcmp}.o.
+#       configure wrote `#POSIX_SUBDIR = posix` at libc/Makefile:341 (from
+#       @HAVE_POSIX_DIR_TRUE@ in Makefile.in:341, tied to posix_dir at
+#       libc/configure.in:129), so make never enters posix/ and both trees have
+#       0 objects there.  Turning it on is NOT the fix: posix/Makefile.am at
+#       full ELIX builds 32 sources, 11 of which collide with WarpOS
+#       implementations already in libglosswos.a -- creat, execl, execle,
+#       execlp, execve, execvp, fnmatch, isatty, popen, sleep, usleep.  None of
+#       the six collides with anything.  So this Makefile builds exactly those
+#       six by name.  regcomp/regexec/engine carry the signed-shift and
+#       size_t fixes from d98855c, 1023/1023 on hardware (regextest).
+#
+#  THE TWO OPTIONS WE AGREED ON, and where they come from: the targ-include
+#  newlib.h must define both _WANT_IO_LONG_LONG (:21) and
+#  _RETARGETABLE_LOCKING (:95).  newlib-rl-build/targ-include/newlib.h is
+#  7302 b and byte-identical to the installed /gg newlib.h; rel is 7308 and
+#  ll 7305.  `make check-newlib-h` refuses to build otherwise.
+#
+#  INCLUDE ORDER MATTERS: targ-include before newlib/libc/include.  Reversed,
+#  newlib.h comes from the wrong place and _RETARGETABLE_LOCKING is unset.
+# ============================================================================
+
+REPO       := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+SRCTREE    ?= /mnt/d/tmp/newlib-warpos-src/newlib-3.2.0
+NB         ?= /mnt/d/tmp/newlib-rl-build
+TARG       := $(NB)/targ-include
+OBJDIR     ?= obj-libc
+INSTALLED  ?= /gg/ppc-warpos/newlib/lib/libcwos.a
+PREFIX     ?= /gg/ppc-warpos/newlib/lib
+
+CC         := ppc-morphos-gcc
+AR         := ppc-morphos-ar
+RANLIB     := ppc-morphos-ranlib
+STRIP      := ppc-morphos-strip
+NM         := ppc-morphos-nm
+READELF    := ppc-morphos-readelf
+
+LIB        := libcwos.a
+DROP       := lib_a-lock.o
+
+# exactly the flags the tree's own build uses (from its make log)
+DEFS   := -DPACKAGE_NAME=\"newlib\" -DPACKAGE_TARNAME=\"newlib\" \
+          -DPACKAGE_VERSION=\"3.2.0\" -DPACKAGE_STRING=\"newlib\ 3.2.0\" \
+          -DPACKAGE_BUGREPORT=\"\" -DPACKAGE_URL=\"\"
+BASE   := -fno-builtin -DMISSING_SYSCALL_NAMES -DHAVE_INIT_FINI \
+          --specs=warpup -O2 -mrelocatable -DMALLOC_PROVIDED
+
+POSIX6 := regcomp regexec regfree regerror collate collcmp
+PSRC   := $(OBJDIR)/posixsrc
+# the six were built from /mnt/d/tmp/regexfix/src; keep __FILE__ identical
+PMAP   := -ffile-prefix-map=$(CURDIR)/$(PSRC)=/mnt/d/tmp/regexfix/src
+SMAP   := -ffile-prefix-map=$(REPO)newlib/stdlib=$(SRCTREE)/newlib/libc/stdlib
+
+.PHONY: all check-newlib-h setenv posix6 verify install clean show
+all: $(LIB)
+
+check-newlib-h:
+	@grep -q '^#define _WANT_IO_LONG_LONG 1' $(TARG)/newlib.h || \
+	  { echo "$(TARG)/newlib.h lacks _WANT_IO_LONG_LONG -- wrong tree"; exit 1; }
+	@grep -q '^#define _RETARGETABLE_LOCKING 1' $(TARG)/newlib.h || \
+	  { echo "$(TARG)/newlib.h lacks _RETARGETABLE_LOCKING -- wrong tree"; exit 1; }
+	@echo "newlib.h: both options set ($(TARG)/newlib.h, $$(stat -c%s $(TARG)/newlib.h) b)"
+
+# correction 1 -- the repo's setenv_r.c, not the tree's
+setenv: check-newlib-h | $(OBJDIR)
+	@cd $(NB)/libc/stdlib && $(CC) $(DEFS) -I$(TARG) \
+	  -I$(SRCTREE)/newlib/libc/include -I. -I$(SRCTREE)/newlib/libc/stdlib \
+	  $(BASE) $(SMAP) -c $(REPO)newlib/stdlib/setenv_r.c \
+	  -o $(CURDIR)/$(OBJDIR)/lib_a-setenv_r.o
+	@echo "setenv_r: repo copy, $$(stat -c%s $(OBJDIR)/lib_a-setenv_r.o) b"
+
+# correction 3 -- the six posix objects, by name
+posix6: check-newlib-h | $(OBJDIR)
+	@mkdir -p $(PSRC)
+# the whole upstream posix directory first -- collate.c:30 includes
+# "namespace.h", and several of the six need utils.h, cclass.h, cname.h
+	@cp $(SRCTREE)/newlib/libc/posix/*.c $(SRCTREE)/newlib/libc/posix/*.h $(PSRC)/
+# then this repo's four files win: the signed-shift and size_t fixes (d98855c)
+	@cp $(REPO)newlib/posix/engine.c   $(PSRC)/
+	@cp $(REPO)newlib/posix/regcomp.c  $(PSRC)/
+	@cp $(REPO)newlib/posix/regexec.c  $(PSRC)/
+	@cp $(REPO)newlib/posix/regex2.h   $(PSRC)/
+# EXACTLY the include set regexfixbuild.sh:32 used -- `-I$P -I. -I<libc/include>`
+# and NO -I<targ-include>.  Adding targ-include changed lib_a-collate.o and
+# lib_a-collcmp.o and they stopped matching the installed members.
+	@for f in $(POSIX6); do \
+	   ( cd $(NB)/libc/posix && $(CC) $(DEFS) -I$(CURDIR)/$(PSRC) -I. \
+	       -I$(SRCTREE)/newlib/libc/include $(BASE) -Wall -Wextra $(PMAP) \
+	       -c $(CURDIR)/$(PSRC)/$$f.c -o $(CURDIR)/$(OBJDIR)/lib_a-$$f.o ) \
+	     || exit 1; done
+	@echo "posix6: $$(ls -1 $(OBJDIR)/lib_a-regcomp.o $(OBJDIR)/lib_a-regexec.o \
+	  $(OBJDIR)/lib_a-regfree.o $(OBJDIR)/lib_a-regerror.o \
+	  $(OBJDIR)/lib_a-collate.o $(OBJDIR)/lib_a-collcmp.o 2>/dev/null | wc -l) of 6 built"
+
+$(OBJDIR):
+	@mkdir -p $@
+
+# assemble: the tree's libc.a, minus correction 2, plus 1 and 3
+$(LIB): setenv posix6
+	@[ -f $(NB)/libc.a ] || { echo "no $(NB)/libc.a -- run make in $(NB) first"; exit 1; }
+	@rm -rf $(OBJDIR)/members && mkdir -p $(OBJDIR)/members
+	@( cd $(OBJDIR)/members && $(AR) x $(NB)/libc.a )
+	@rm -f $(OBJDIR)/members/$(DROP)
+	@cp $(OBJDIR)/lib_a-setenv_r.o $(OBJDIR)/members/
+	@for f in $(POSIX6); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/; done
+	@$(STRIP) --strip-debug $(OBJDIR)/members/*.o
+	@rm -f $@
+	@( cd $(OBJDIR)/members && $(AR) rc $(CURDIR)/$@ *.o )
+	@$(RANLIB) $@
+	@ha=$$($(READELF) -r $@ 2>/dev/null | grep -c R_PPC_ADDR16_HA); \
+	 lo=$$($(READELF) -r $@ 2>/dev/null | grep -c R_PPC_ADDR16_LO); \
+	 echo "$(LIB): $$($(AR) t $@ | wc -l) members, $$(stat -c%s $@) bytes, HA=$$ha LO=$$lo"; \
+	 [ "$$ha" = 0 ] && [ "$$lo" = 0 ] || { echo "NOT RELOCATABLE -- refusing"; exit 1; }
+	@$(AR) t $@ | grep -qx $(DROP) && { echo "$(DROP) still present -- refusing"; exit 1; } || true
+
+verify: $(LIB)
+	@tmp=$$(mktemp -d); mkdir -p $$tmp/mem $$tmp/new; \
+	 ( cd $$tmp/mem && $(AR) x $(INSTALLED) ); \
+	 ( cd $$tmp/new && $(AR) x $(CURDIR)/$(LIB) ); \
+	 same=0; diff=0; onlynew=0; onlyinst=0; \
+	 for f in $$tmp/new/*.o; do b=$$(basename $$f); \
+	   if [ -f $$tmp/mem/$$b ]; then \
+	     if cmp -s $$f $$tmp/mem/$$b; then same=$$((same+1)); \
+	     else diff=$$((diff+1)); echo "  DIFFERS $$b"; fi; \
+	   else onlynew=$$((onlynew+1)); echo "  ONLY-IN-BUILD $$b"; fi; done; \
+	 for f in $$tmp/mem/*.o; do b=$$(basename $$f); \
+	   [ -f $$tmp/new/$$b ] || { onlyinst=$$((onlyinst+1)); echo "  ONLY-INSTALLED $$b"; }; done; \
+	 echo "byte-identical $$same   differ $$diff   only in build $$onlynew   only installed $$onlyinst"; \
+	 rm -rf $$tmp; [ "$$diff" = 0 ] && [ "$$onlynew" = 0 ] && [ "$$onlyinst" = 0 ]
+
+install: verify
+	@cp -p $(INSTALLED) $(INSTALLED).pre-$$(date +%Y%m%d-%H%M%S)
+	@cp $(LIB) $(PREFIX)/$(LIB)
+	@$(RANLIB) $(PREFIX)/$(LIB)
+	@echo "installed $(PREFIX)/$(LIB), $$(stat -c%s $(PREFIX)/$(LIB)) bytes"
+
+show:
+	@echo "build tree : $(NB)   (libc.a $$(stat -c%s $(NB)/libc.a 2>/dev/null || echo absent) b)"
+	@echo "targ-include: $(TARG)"
+	@echo "dropped    : $(DROP)"
+	@echo "added      : $(POSIX6) + repo setenv_r.c"
+	@echo "installed  : $(INSTALLED)"
+
+clean:
+	rm -rf $(OBJDIR) $(LIB)
