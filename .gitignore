@@ -1,0 +1,12 @@
+# build outputs of Makefile.libgloss and Makefile.libc -- never sources
+libglosswos.a
+libcwos.a
+obj-libgloss/
+obj-libc/
+
+# the backup copies the install steps leave beside a file they replace
+*.pre-*
+*.orig
+*.orig[0-9]
+*.bak
+*~
