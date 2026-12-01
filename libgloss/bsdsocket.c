@@ -75,7 +75,24 @@ int __init_bsdsocket(int s)
     }
   }
 
-  errno = 0;
+  /* "errno = 0" used to be here, and it ran on EVERY successful call --
+     including the s == -1 form that only opens the library, which is what the
+     twenty socket wrappers use.  So every successful socket(), recv(), send()
+     and so on cleared a caller's errno, and the cleanup idiom
+         if (failed) { some_socket_call(); perror("..."); }
+     printed "No error".
+     Removing it breaks no caller: of the 40 callers of this function, none has
+     an errno value live at the call -- the six that assign errno first (dup.c,
+     dup2.c, fstat.c, ioctl.c, read.c, write.c) are guard clauses that set
+     EBADF and return at once -- and none reads errno afterwards.  The one
+     place that depends on errno across this call, gethostname.c's
+     entry_errno, saves the value for itself.
+     The failure paths are untouched: ENETDOWN at the two returns above and
+     ENOTSOCK below are all set explicitly.
+     POSIX permits a function to change errno on success, so this is a quality
+     change and not a conformance fix.  A program testing "errno == 0" after a
+     SUCCESSFUL socket call will see a difference; that program is misusing
+     errno, which is only meaningful after a failure is indicated. */
 
   if (s != -1) {
     /* check if 's' is a socket and return AmiTCP socket-fd */
