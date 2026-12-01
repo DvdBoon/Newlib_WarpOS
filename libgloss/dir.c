@@ -58,6 +58,13 @@ DIR *opendir(const char *filename)
 {
   DIR *d;
   STRPTR convname = (STRPTR)__amigapath(filename);
+
+  /* Same shape as chown.c: unchecked this reached Lock() as NULL, and the
+     failing Lock then set errno = ENOENT at the else below, replacing the
+     ENOMEM __amigapath() had set.  Guarding here also avoids the malloc. */
+  if (convname == NULL)
+    return NULL;		/* ENOMEM is already set */
+
   if (d = malloc(sizeof(DIR))) {
     if (d->lock = Lock(convname, ACCESS_READ)) {
       if (Examine(d->lock,&(d->fib))) {

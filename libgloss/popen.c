@@ -43,22 +43,31 @@ FILE *popen(const char *command,const char *mode)
   if ((pipe = Open(pipename,MODE_NEWFILE))!=0 &&
       (null = Open("NIL:",MODE_NEWFILE))!=0) {
 
-    switch (SystemTags(__amigapath(command),
-                       SYS_Input,*mode=='r'?null:pipe,
-                       SYS_Output,*mode=='r'?pipe:null,
-                       SYS_Asynch,TRUE,
-                       SYS_UserShell,TRUE,
-                       TAG_END)) {
-      case 0:
-        fp = fopen(pipename,mode);
-        pipe = null = 0;
-        break;
-      case -1:
-        errno = ENOMEM;
-        break;
-      default:
-        errno = EIO;
-        break;
+    STRPTR cmd = (STRPTR)__amigapath(command);
+
+    /* The conversion used to be an argument to SystemTags(), so a NULL from
+       __amigapath()'s strdup failure (__stdiowin.c:52-57, which sets ENOMEM)
+       was handed to it as the command string.  Hoisted so it can be tested.
+       On NULL the switch is skipped, fp stays 0, ENOMEM stands, and the
+       cleanup below still closes both handles. */
+    if (cmd != NULL) {
+      switch (SystemTags(cmd,
+                         SYS_Input,*mode=='r'?null:pipe,
+                         SYS_Output,*mode=='r'?pipe:null,
+                         SYS_Asynch,TRUE,
+                         SYS_UserShell,TRUE,
+                         TAG_END)) {
+        case 0:
+          fp = fopen(pipename,mode);
+          pipe = null = 0;
+          break;
+        case -1:
+          errno = ENOMEM;
+          break;
+        default:
+          errno = EIO;
+          break;
+      }
     }
   }
   else

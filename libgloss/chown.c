@@ -30,6 +30,13 @@ chown (const char *path,
   BPTR lock;
   STRPTR cpath = (STRPTR)__amigapath(path);
 
+  /* Unchecked, this NULL went into Lock() -- and worse, the Lock would fail
+     and :54-56's __seterrno() would REPLACE the ENOMEM that __amigapath() had
+     set (__stdiowin.c:55) with whatever IoErr() held.  So the caller lost both
+     the guard and the right errno. */
+  if (cpath == NULL)
+    return -1;			/* ENOMEM is already set */
+
   if (lock = Lock(cpath,ACCESS_READ)) {
     if (Examine(lock,&fib)) {
       if (owner == (uid_t)-1)
