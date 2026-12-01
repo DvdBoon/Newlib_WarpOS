@@ -9,6 +9,10 @@
 #ifndef _SYS_DIRENT_H_
 #define _SYS_DIRENT_H_
 
+/* Needed and not included by this file: see the header sweep of
+   1 Dec 2026.  Added for the WarpOS port. */
+#include <sys/types.h>
+
 struct dirent {
     u_int32_t d_fileno;         /* file number of entry */
     u_int16_t d_reclen;         /* length of this record */
