@@ -65,7 +65,7 @@ OBJCOPY = `if [ -f ${objroot}/../binutils/objcopy ] ; \
 	else t='$(program_transform_name)'; echo objcopy | sed -e $$t ; fi`
 
 # object files needed
-OBJS = chown.o close.o creat.o dir.o dirname.o environ.o fstat.o getcwd.o realpath.o ftruncate.o prot.o\
+OBJS = chown.o close.o creat.o dir.o dirname.o fstat.o getcwd.o realpath.o ftruncate.o prot.o\
 	chdir.o execve.o execl.o execle.o execlp.o execvp.o fnmatch.o getpid.o getppid.o gettod.o ioctl.o isatty.o kill.o sleep.o\
 	link.o lseek.o malloc.o open.o kprintf.o access.o read.o readlink.o stat.o symlink.o times.o unlink.o getid.o nanosleep.o\
 	time.o wait.o write.o mallocglue.o realloc.o utime.o chmod.o mkdir.o usleep.o __stdiowin.o __nocommandline.o __gmtoffset.o\
