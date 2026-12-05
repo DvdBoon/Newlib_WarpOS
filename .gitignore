@@ -10,3 +10,8 @@ obj-libc/
 *.orig[0-9]
 *.bak
 *~
+
+# hardware test programs and one-off probes: kept LOCAL on purpose.
+# His instruction, 5 Dec 2026 -- nothing builds them (1 of 244 scripts even
+# names the directory, and that one is scriptsel.sh, which put them here).
+tests/
