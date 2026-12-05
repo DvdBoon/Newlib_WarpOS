@@ -30,7 +30,7 @@ printf "  byte-identical %s   differ %s\n" "$same" "$diff"
 echo
 echo "=== 2. index checks on what is about to be installed ==="
 mem=$($BU/ppc-warpos-ar t "$R/libcwos.a" | wc -l)
-fmt=$(for f in $P/new/*.o; do $BU/ppc-warpos-objdump -f "$f" 2>/dev/null; done | grep -c 'file format')
+fmt=$(for f in $P/new/*.o; do $BU/ppc-warpos-objdump -f "$f"; done | grep -c 'file format')
 bad=0
 for f in $P/new/*.o; do
   $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
@@ -38,14 +38,38 @@ for f in $P/new/*.o; do
 done
 printf "  members %s, objdump read %s, non-ELF %s\n" "$mem" "$fmt" "$bad"
 [ "$mem" = "$fmt" ] && [ "$bad" = 0 ] || { echo "  STOP"; exit 1; }
+# nm ONCE, into a file, with the failure LOUD and an empty dump refused.
+# `nm ... 2>/dev/null | grep -c` reports 0 when nm fails, and 0 cannot be told
+# apart from "the symbol is not there" -- immediately before an install.
+# Measured 5 Dec 2026: the same shape as `cmp -l x /gg/... 2>/dev/null | wc -l`
+# returning 0 and being read as "byte-identical" for a path that did not exist.
+# `return 1` + `|| exit 1` at the call site, NOT `exit` inside the function:
+# called from $( ) it would only leave the subshell and the script would go on.
+nmdump() {              # nmdump <outfile> <archive> [nm args...]
+  _o=$1; _a=$2; shift 2
+  "$BU/ppc-warpos-nm" "$@" "$_a" > "$_o" 2> "$_o.err" || {
+    echo "  STOP: nm failed on $_a"; sed 's/^/       /' "$_o.err"; return 1; }
+  [ -s "$_o" ] || { echo "  STOP: nm gave NO output for $_a"; return 1; }
+}
+
+nmdump "$P/nm-defined.txt" "$R/libcwos.a" --defined-only || exit 1
+miss=0
 for s in setlocale __loadlocale localeconv strtod; do
-  printf "  index has 'T %-13s': %s\n" "$s" \
-    "$($BU/ppc-warpos-nm --defined-only "$R/libcwos.a" 2>/dev/null | grep -cw "T $s")"
+  n=$(grep -cw "T $s" "$P/nm-defined.txt")
+  printf "  index has 'T %-13s': %s\n" "$s" "$n"
+  [ "$n" -ge 1 ] || miss=$((miss+1))
 done
+# the counts were only PRINTED before; a missing symbol now stops the install
+[ "$miss" = 0 ] || { echo "  STOP: $miss expected symbol(s) not in the index"; exit 1; }
+
 cp "$R/libcwos.a" /mnt/d/tmp/libc-idxtest.a
-before=$($BU/ppc-warpos-nm --print-armap /mnt/d/tmp/libc-idxtest.a 2>/dev/null | grep -c ' in ')
+# TWO dumps: one dump read twice would make before and after equal by
+# construction and the check could never fail.
+nmdump "$P/armap-before.txt" /mnt/d/tmp/libc-idxtest.a --print-armap || exit 1
+before=$(grep -c ' in ' "$P/armap-before.txt")
 $BU/ppc-warpos-ranlib /mnt/d/tmp/libc-idxtest.a
-after=$($BU/ppc-warpos-nm --print-armap /mnt/d/tmp/libc-idxtest.a 2>/dev/null | grep -c ' in ')
+nmdump "$P/armap-after.txt" /mnt/d/tmp/libc-idxtest.a --print-armap || exit 1
+after=$(grep -c ' in ' "$P/armap-after.txt")
 printf "  armap before %s, after a patched ranlib %s\n" "$before" "$after"
 [ "$before" = "$after" ] || { echo "  STOP: index INCOMPLETE"; exit 1; }
 
