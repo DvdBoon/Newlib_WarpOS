@@ -153,3 +153,58 @@ scripts/verify6.sh
 scripts/whyioctl.sh
 scripts/whynodetect.sh
 scripts/zcmp2.sh
+
+# --- superseded libgloss/libc builders, untracked 6 Dec 2026 ---
+# Makefile.libgloss:4-6 -- "Replaces libgloss_build.sh ... and the
+# NB=newlib-rl-build used by sigmaskbuild.sh and its siblings, which
+# DISAGREED with each other and produced an archive built from two
+# different recipes."  Each of these builds libglosswos.a or
+# libcwos.a with its own ar run, and several then install it into
+# /gg -- so running one today installs a wrongly-built archive.
+# The Makefiles are now the only recipe for those two archives.
+scripts/assemble.sh
+scripts/consistency.sh
+scripts/envfixbuild.sh
+scripts/fix_stath_rebuild.sh
+scripts/fourbuild.sh
+scripts/fstatbuild.sh
+scripts/ghnbuild.sh
+scripts/glossfix2build.sh
+scripts/glossfix3build.sh
+scripts/glosspatchbuild.sh
+scripts/guardbuild.sh
+scripts/gvar2fixbuild.sh
+scripts/libgloss_build.sh
+scripts/libgloss_build2.sh
+scripts/n11build.sh
+scripts/n1213patch.sh
+scripts/n17install.sh
+scripts/nl1.sh
+scripts/nl3.sh
+scripts/nsbuild.sh
+scripts/openlistbuild.sh
+scripts/opentestbuild.sh
+scripts/pc4.sh
+scripts/pc5.sh
+scripts/pmalignbuild.sh
+scripts/pmaligncheck.sh
+scripts/pmaligninstall.sh
+scripts/pmaligntestbuild.sh
+scripts/protbuild.sh
+scripts/regexinstall.sh
+scripts/relink_all.sh
+scripts/scandir2.sh
+scripts/scandirbuild.sh
+scripts/scandirinstall.sh
+scripts/selnullbuild.sh
+scripts/sigbuild.sh
+scripts/sigmaskbuild.sh
+scripts/sigmaskinstall.sh
+scripts/sigmasktestbuild.sh
+scripts/sleeplink.sh
+scripts/sockbuild.sh
+scripts/sselbuild.sh
+scripts/threebuild.sh
+scripts/timing3.sh
+scripts/utbuild.sh
+scripts/zerobuild.sh
