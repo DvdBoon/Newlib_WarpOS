@@ -133,6 +133,22 @@ struct FileInfoBlock fib;  /* longword-aligned! */
     return -1;
   }
 
+  /* POSIX: an empty pathname fails with ENOENT.  Without this test Lock()
+     below returns a lock on the CURRENT DIRECTORY for "" -- measured, not
+     reasoned: Lock("") gave 0x0235f1e1 with IoErr 0 and fib_DirEntryType 2,
+     while Lock(".") gave 0 with ERROR_OBJECT_NOT_FOUND.  So fopen("")
+     SUCCEEDED and an empty filename looked openable, which broke
+     package.searchpath(): loadlib.c:429's readable("") returned true, the
+     empty template that attrib.lua:27 appends was reported as a found file,
+     and attrib.lua:33's "assert(not s and ...)" failed.
+     Four over-long-path guards already exist (link.c:37, mkdir.c:39,
+     rename.c:33 and :44); there was no empty-path guard anywhere in
+     libgloss. */
+  if (*origname == '\0') {
+    errno = ENOENT;
+    return -1;
+  }
+
   if ((flags & O_ACCMODE) == O_ACCMODE) {
     /* only O_RDONLY, O_WRONLY or O_RDWR allowed! */
     errno = EINVAL;
