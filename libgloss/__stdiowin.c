@@ -43,6 +43,32 @@ char *__amigapath(const char *path)
   char *s2,*s3;
   int c;
 
+  /* POSIX's null device.  This is a NAME, not a question of path syntax, so
+     it is translated whether or not NOIXPATHS turned the conversion below on
+     (__initamigapath(), :138-141): a program opening /dev/null means the null
+     device on every platform, and until now every such open FAILED here.
+     With the conversion ON it was worse than a plain failure -- :106-120 turns
+     the first component into a volume, so /dev/null became "dev:null", an
+     unmounted device, which is why Lua 5.5.1's files.lua:467 reported
+     "No such device or address" (ERROR_DEVICE_NOT_MOUNTED -> ENXIO) rather
+     than ENOENT.
+
+     AmigaOS calls it NIL:, which this port already opens directly -- see
+     __stdiowin[] below and popen.c:44.  Returning a string literal is what
+     the root-directory case at :111 already does ("SYS:"), and no caller
+     writes through the result; they copy it or hand it to a dos.library call.
+
+     The NULL test is not decoration: this runs BEFORE the !__pathconv
+     short-circuit, which used to pass a NULL straight back out, so without it
+     a NULL path would now crash in strcmp for callers that do not check.
+
+     /dev/full and /dev/zero are deliberately NOT mapped.  AmigaOS has no
+     device that accepts an open and then fails every write, so files.lua:474
+     cannot be satisfied here; mapping it to something that works would make
+     that test pass by lying. */
+  if (path!=NULL && strcmp(path,"/dev/null")==0)
+    return "NIL:";
+
   if (!__pathconv)
     return (char *)path;
 

@@ -257,8 +257,39 @@ struct FileInfoBlock fib;  /* longword-aligned! */
     }
   }
   else if (fh == 0) {
-    errno = ENOENT;
-    return -1;
+    /* No handle, and we were not asked to create anything -- but that is not
+       proof the name cannot be OPENED, so try Open() before giving up.
+
+       TWO things reach here with fh == 0, and it matters that it is two:
+         - Lock() failed with anything other than ERROR_ACTION_NOT_KNOWN,
+           which is the only error the retry at :201 answers;
+         - Lock() SUCCEEDED and OpenFromLock() failed at :198, which sets
+           fh = 0 and unlocks.
+       An ordinary Open() is the right answer to both.
+
+       MEASURED: with /dev/null mapped to NIL: (__stdiowin.c:46-71),
+       fopen("/dev/null","w") and ("a") worked -- O_CREAT sends those down the
+       MODE_NEWFILE path above -- while fopen("/dev/null","r"), which carries
+       no O_CREAT, came back NULL from right here.  Adding the Open() below
+       made it return a handle that reads 0 bytes with feof set, which is what
+       POSIX asks of /dev/null.  (devnulltest D4, hardware, 5 Dec 2026.)
+
+       WHICH of the two cases NIL: took is NOT MEASURED.  Whether Lock() fails
+       on it, and with what IoErr, was never instrumented -- the pre-fix probe
+       printed no errno for that case.  Do not repeat the claim that the DOS
+       devices "do not support Lock()"; it is untested here either way.
+
+       For a genuinely absent file this costs one extra DOS call and reports
+       the same ENOENT, since Open() then fails with ERROR_OBJECT_NOT_FOUND,
+       which _errortable maps to ENOENT at :52.
+
+       __seterrno() replaces an unconditional errno = ENOENT that used to sit
+       here, which reported "no such file" for every one of the cases above,
+       a write-protected or in-use object included. */
+    if (!(fh = Open(name,MODE_OLDFILE))) {
+      __seterrno();
+      return -1;
+    }
   }
 
   if (flags & O_TRUNC) {
