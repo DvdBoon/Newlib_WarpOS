@@ -74,7 +74,7 @@ OBJS = chown.o close.o creat.o dir.o dirname.o fstat.o getcwd.o realpath.o ftrun
 	getsockopt.o inet_addr.o inet_lnaof.o inet_makeaddr.o inet_netof.o inet_network.o inet_ntoa.o listen.o recv.o recvfrom.o\
 	recvmsg.o send.o sendmsg.o sendto.o setsockopt.o shutdown.o socket.o socketselect.o bsdsocket.o socket2fd.o rename.o\
 	progname.o select.o getlogin.o getpwnam.o getpwent.o getpass.o ffs.o fsync.o getdtablesize.o dup.o dup2.o fcntl.o popen.o pclose.o\
-	lockwos.o pathconf.o sigprocmask.o sockstat.o getentropy.o
+	lockwos.o pathconf.o sigprocmask.o sockstat.o getentropy.o scandir.o
 
 # Object files specific to particular targets.
 EVALOBJS = ${OBJS}
