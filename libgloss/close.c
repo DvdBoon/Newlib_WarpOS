@@ -41,7 +41,7 @@ int _close(int file)
         __close_socket(fp->_handle);
       else if (fp->_fdflags & FDFL_DIRLOCK)
         {
-        /* open.c:162-163 puts a DIRECTORY's Lock() in _handle, not a
+        /* open.c:180-181 puts a DIRECTORY's Lock() in _handle, not a
            FileHandle - fdflags.h:13 says so in as many words.  Close()
            reads fh_Type, the handler's MsgPort, out of what is really a
            struct FileLock and sends a DOS packet to a garbage address,

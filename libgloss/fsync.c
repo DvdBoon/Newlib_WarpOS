@@ -37,7 +37,7 @@ int fsync(int fd)
   return -1;
   }
 
-  /* open.c:162-163 stored a DIRECTORY's Lock() in _handle, not a FileHandle
+  /* open.c:180-181 stored a DIRECTORY's Lock() in _handle, not a FileHandle
      (fdflags.h:13).  Without this the cast below reads fh_Type out of a
      struct FileLock and DoPkt() sends ACTION_FLUSH to whatever that word
      happens to be.  POSIX allows fsync() on a directory and there is nothing

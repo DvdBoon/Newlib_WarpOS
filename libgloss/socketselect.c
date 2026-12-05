@@ -39,7 +39,7 @@ int __socket_select(int nfds,fd_set *rd,fd_set *wr,fd_set *ex,
      > 0 is a count of ready descriptors and the fd_sets are then read back with
      amitcp2fd(). 5 is neither -- it would hand back three untouched fd_sets and
      add 5 to select()'s return -- and it is the only bare positive constant on a
-     failure path in libgloss (isatty.c:40's 1 is a success return,
+     failure path in libgloss (isatty.c:111's 1 is a success return,
      pathconf.c:58's 107 is NAME_MAX). 0 is what the contract wants: no socket
      library means no sockets ready. -1 would be wrong -- it would fail a
      select() on plain files on a machine with no TCP stack. */

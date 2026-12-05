@@ -72,7 +72,7 @@ int _fstat (int fd, struct stat *st)
   st->st_blksize = 512;
   /*st->st_blocks  = 0;*/
 
-  /* open.c:162-163 stored a DIRECTORY's Lock() in _handle and set
+  /* open.c:180-181 stored a DIRECTORY's Lock() in _handle and set
      FDFL_DIRLOCK -- "file is a lock, not a handle!", fdflags.h:13.  The cast
      below would read fh_Type out of a struct FileLock, and ExamineFH() would
      hand the lock to ROM.  MEASURED, not reasoned: dosprobe2 step 6
