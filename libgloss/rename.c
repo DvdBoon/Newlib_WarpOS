@@ -24,9 +24,8 @@ extern char *__amigapath(const char *path);
 
 int rename(const char *from,const char *to)
 {
-  char to_dos[PATH_MAX];
+  char to_dos[PATH_MAX],from_dos[PATH_MAX];
   const char *p;
-  BPTR fl;
   LONG err;
 
   errno = 0;
@@ -36,7 +35,10 @@ int rename(const char *from,const char *to)
   }
 
   /* __amigapath() returns NULL on its ENOMEM path, and the conversion can be
-     longer than the string handed in, so check both before copying out */
+     longer than the string handed in, so check both before copying out.
+     BOTH paths are converted here, before anything else runs: __amigapath()
+     hands back a pointer into ONE static buffer, so two of its results cannot
+     be held at the same time -- each has to be copied out as it is made. */
   if ((p = __amigapath(to)) == NULL) {
     errno = ENOMEM;
     return -1;
@@ -47,11 +49,58 @@ int rename(const char *from,const char *to)
   }
   strcpy(to_dos,p);
 
-  /* remove 'to'-file, when existing */
-  if (fl = Lock(to_dos,EXCLUSIVE_LOCK)) {
-    BOOL deleted;
+  if ((p = __amigapath(from)) == NULL) {
+    errno = ENOMEM;
+    return -1;
+  }
+  if (strlen(p) >= PATH_MAX) {
+    errno = ENAMETOOLONG;
+    return -1;
+  }
+  strcpy(from_dos,p);
 
-    UnLock(fl);
+  /* TRY THE RENAME BEFORE TOUCHING THE DESTINATION.
+     This order is the fix, not an optimisation.  The previous version removed
+     'to' first and only then looked at 'from', so a rename that was going to
+     FAIL destroyed the destination on its way out:
+
+       Lock(to) ok -> DeleteFile(to) -> Rename(from,to) fails -> return -1
+
+     and the caller, told the call failed, had every reason to believe both
+     files were as it left them.  POSIX is explicit that they must be: "if
+     rename() fails for any reason other than [EIO], no changes are made to
+     either the file hierarchy, or the state of any file described by old or
+     new."
+
+     MEASURED on hardware, Lua 5.5.1's files.lua:120-124:
+       :120  os.rename(file, otherfile)        succeeds, otherfile = 45 bytes
+       :121  assert(not os.rename(file, otherfile))
+             'file' is gone, so this rename MUST fail, and upstream asserts
+             that it does -- but it deleted otherfile's 45 bytes first, so the
+             assert passed over destroyed data
+       :123  io.open(otherfile, "ab")          otherfile now genuinely absent,
+                                               so it was created at 0 bytes
+       :124  writes 11 bytes, which is exactly the appended string alone
+       :257  io.lines counted 3 lines, upstream wants 6
+
+     Four reproductions and iotest step 17 all missed it because they did the
+     SUCCESSFUL rename only.  The failing one at :121 is what does the damage,
+     and it was the one line of that sequence never transcribed into a probe.
+
+     Rename() reports ERROR_OBJECT_EXISTS when the destination is in the way,
+     so that error -- and only that error -- is what licenses removing it.
+     Any other failure now returns with both files untouched.  A handler that
+     reported something else for an occupied destination would make this
+     rename FAIL rather than destroy data, which is the safe direction. */
+  if (Rename(from_dos,to_dos))
+    return 0;
+
+  err = IoErr();
+
+  if (err == ERROR_OBJECT_EXISTS) {
+    /* remove 'to'-file, as POSIX requires, now that the rename has told us
+       the source is fine and the destination is the only obstacle */
+    BOOL deleted;
 
     deleted = DeleteFile(to_dos);
     err = IoErr();
@@ -101,39 +150,31 @@ int rename(const char *from,const char *to)
       }
       return -1;
     }
-  }
-  else {
-    if (IoErr() != ERROR_OBJECT_NOT_FOUND) {
-      errno = EPERM;
-      return -1;
-    }
+    /* the destination is gone, so the rename that failed on it can go
+       through now */
+    if (Rename(from_dos,to_dos))
+      return 0;
+
+    err = IoErr();
   }
 
-  if ((p = __amigapath(from)) == NULL) {
-    errno = ENOMEM;
-    return -1;
+  switch (err) {
+    case ERROR_DISK_WRITE_PROTECTED:
+      errno = EROFS; break;
+    case ERROR_OBJECT_IN_USE:
+      errno = EBUSY; break;
+    case ERROR_DIR_NOT_FOUND:
+    case ERROR_OBJECT_NOT_FOUND:
+      errno = ENOENT; break;
+    case ERROR_INVALID_COMPONENT_NAME:
+      errno = EINVAL; break;
+    case ERROR_RENAME_ACROSS_DEVICES:
+      errno = EXDEV; break;
+    case ERROR_OBJECT_EXISTS:  /* either we could not remove it after all, or
+                                  it came back between the two calls */
+      errno = EIO; break;
+    default:
+      errno = EIO; break;
   }
-
-  if (!Rename(p,to_dos)) {
-    switch (IoErr()) {
-      case ERROR_DISK_WRITE_PROTECTED:
-        errno = EROFS; break;
-      case ERROR_OBJECT_IN_USE:
-        errno = EBUSY; break;
-      case ERROR_DIR_NOT_FOUND:
-      case ERROR_OBJECT_NOT_FOUND:
-        errno = ENOENT; break;
-      case ERROR_INVALID_COMPONENT_NAME:
-        errno = EINVAL; break;
-      case ERROR_RENAME_ACROSS_DEVICES:
-        errno = EXDEV; break;
-      case ERROR_OBJECT_EXISTS:  /* shouldn't happen, we just deleted it */
-        errno = EIO; break;
-      default:
-        errno = EIO; break;
-    }
-    return -1;
-  }
-
-  return 0;
+  return -1;
 }

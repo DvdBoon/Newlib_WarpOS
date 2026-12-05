@@ -125,6 +125,7 @@ struct FileInfoBlock fib;  /* longword-aligned! */
   int fd;
   va_list vl;
   BPTR fh=0,lock;
+  int existed = 0;              /* Lock() below proved the file is there */
   struct _reent *ptr = _REENT;
   errno = 0;
 
@@ -167,6 +168,7 @@ struct FileInfoBlock fib;  /* longword-aligned! */
   fp->_fcntl = flags;
 
   if (lock = Lock(name,SHARED_LOCK)) {
+    existed = 1;      /* whatever happens below, the file IS there */
     if (Examine(lock,&fib)) {
       if (fib.fib_DirEntryType >= 0) {
         /* it's a directory! special handling! */
@@ -207,7 +209,33 @@ struct FileInfoBlock fib;  /* longword-aligned! */
       Close(fh);
       return -1;
     }
-    if (fh == 0) {
+    if (fh == 0 && existed) {
+      /* THE FILE EXISTS -- Lock() above succeeded on it -- and OpenFromLock()
+         is what failed.  fh == 0 here does NOT mean "absent", and falling
+         into the MODE_NEWFILE path below would TRUNCATE a file we were only
+         asked to append to.  Open(MODE_NEWFILE) deletes the contents, and
+         the line after it even clears O_APPEND, "don't need those on a fresh
+         file" -- so the data is gone before a byte is written.
+
+         SCOPE, HONESTLY: this branch has never been seen to run.  It was
+         written while chasing Lua 5.5.1's files.lua:123, where io.open(f,
+         "ab") landed on a 0-byte file, and the theory was that OpenFromLock()
+         had failed here.  It had not: rename.c was deleting the file at
+         files.lua:121 (see the comment there), so by the time this code ran
+         the file really was absent, Lock() had failed and `existed` was 0.
+         The real defect was in rename.c and is fixed there.
+
+         The change is kept because the reasoning stands on its own: an
+         OpenFromLock() failure is not evidence of absence, and answering it
+         by truncating is wrong whatever made it fail.  Treat it as a guard,
+         not as a fix for an observed symptom, and do not cite hardware
+         evidence for it -- there is none. */
+      if (!(fh = Open(name,MODE_OLDFILE))) {
+        __seterrno();
+        return -1;
+      }
+    }
+    else if (fh == 0) {
       /* we have to create the file */
       if (fh = Open(name,MODE_NEWFILE)) {
         /* The mode is applied in close.c via NameFromFH + SetProtection,
