@@ -32,6 +32,16 @@ int _isatty (int fd)
     errno = EINVAL;
     return 0;
     }
+  /* open.c:162-163 stored a DIRECTORY's Lock() in _handle (fdflags.h:13), and
+     IsInteractive() below takes a FileHandle.  A directory is not a terminal,
+     so 0 is the answer.  EINVAL to match the two branches around it; POSIX
+     names ENOTTY for this case, but changing that convention belongs in its
+     own change, not in a crash fix. */
+  if (fp->_fdflags & FDFL_DIRLOCK)
+    {
+    errno = EINVAL;
+    return 0;
+    }
   if(!IsInteractive(fp->_handle))
     {
     errno = EINVAL;

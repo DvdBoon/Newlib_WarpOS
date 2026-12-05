@@ -39,6 +39,19 @@ int _close(int file)
         }
       if (fp->_fdflags & FDFL_SOCKET)
         __close_socket(fp->_handle);
+      else if (fp->_fdflags & FDFL_DIRLOCK)
+        {
+        /* open.c:162-163 puts a DIRECTORY's Lock() in _handle, not a
+           FileHandle - fdflags.h:13 says so in as many words.  Close()
+           reads fh_Type, the handler's MsgPort, out of what is really a
+           struct FileLock and sends a DOS packet to a garbage address,
+           which wedges the machine.  UnLock() is the matching call and
+           reports no status, so there is nothing to test here.
+           Every other consumer of the flag already guards it:
+           ftruncate.c:40, lseek.c:45, read.c:50, write.c:51,
+           select.c:147 and :181.  This was the last unguarded site. */
+        UnLock(fp->_handle);
+        }
       else
         {
         /* open() stored the mode in _amode and set FDFL_MODESET rather than

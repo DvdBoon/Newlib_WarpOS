@@ -62,7 +62,14 @@ int fcntl(int fd, int cmd, ...)
     case F_SETFL:
       fp->_fcntl |= va_arg(vl,int) & (O_NONBLOCK | O_APPEND);
       if (fp->_fcntl & O_APPEND) {
-        if (fp->_fdflags & FDFL_SOCKET) {
+        /* FDFL_DIRLOCK added 5 Dec 2026: open.c:162-163 puts a directory's
+           Lock() in _handle (fdflags.h:13), and Seek() below would be handed
+           it.  O_APPEND on a directory is as meaningless as on a socket, so
+           the existing EINVAL is the right answer for both.  Same omission as
+           fstat.c:75 and isatty.c:35 -- see tests/fourtest.c:1-9, where this
+           class was enumerated for lseek.c and ftruncate.c but these four
+           files were missed. */
+        if (fp->_fdflags & (FDFL_SOCKET | FDFL_DIRLOCK)) {
           fp->_fcntl &= ~O_APPEND;
           errno = EINVAL;
           return -1;

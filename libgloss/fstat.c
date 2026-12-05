@@ -72,6 +72,25 @@ int _fstat (int fd, struct stat *st)
   st->st_blksize = 512;
   /*st->st_blocks  = 0;*/
 
+  /* open.c:162-163 stored a DIRECTORY's Lock() in _handle and set
+     FDFL_DIRLOCK -- "file is a lock, not a handle!", fdflags.h:13.  The cast
+     below would read fh_Type out of a struct FileLock, and ExamineFH() would
+     hand the lock to ROM.  MEASURED, not reasoned: dosprobe2 step 6
+     (fopen("", "r")) died with Guru 00000003, ACPU_AddressErr, failpc
+     $00F81902 in Kickstart ROM, while steps 2-5 proved Lock("")/Examine/
+     Open("") are all safe.  fopen reaches here because fopen.c:169 calls
+     setvbuf() on every read-mode FILE, setvbuf.c:136 calls __swhatbuf_r()
+     before its own "if (size == 0)", and makebuf.c:96 calls _fstat_r().
+     Examine() is the Lock-taking call, and __mystat (__stdiowin.c:168-174)
+     already turns fib_DirEntryType >= 0 into S_IFDIR. */
+  if (fp->_fdflags & FDFL_DIRLOCK) {
+    if (Examine(handle,fib))
+      __mystat(st,fib);
+    else
+      st->st_mode = S_IFDIR | 0777;
+    FreeDosObject(DOS_FIB,fib); return 0;
+  }
+
   if (((struct FileHandle *)BADDR(handle))->fh_Type) {
     if (!ExamineFH(handle,fib)) {
       len = 0; pos = Seek(handle,0,OFFSET_END);
