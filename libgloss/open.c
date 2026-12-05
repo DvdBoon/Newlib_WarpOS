@@ -274,14 +274,35 @@ struct FileInfoBlock fib;  /* longword-aligned! */
        made it return a handle that reads 0 bytes with feof set, which is what
        POSIX asks of /dev/null.  (devnulltest D4, hardware, 5 Dec 2026.)
 
-       WHICH of the two cases NIL: took is NOT MEASURED.  Whether Lock() fails
-       on it, and with what IoErr, was never instrumented -- the pre-fix probe
-       printed no errno for that case.  Do not repeat the claim that the DOS
-       devices "do not support Lock()"; it is untested here either way.
+       WHICH route NIL: takes IS NOW MEASURED -- tests/nilprobe.c on hardware,
+       5 Dec 2026, raw DOS calls with nothing from libgloss in between:
 
-       For a genuinely absent file this costs one extra DOS call and reports
-       the same ENOENT, since Open() then fails with ERROR_OBJECT_NOT_FOUND,
-       which _errortable maps to ENOENT at :52.
+         NIL:          Lock = 0, IoErr 218 ERROR_DEVICE_NOT_MOUNTED
+                       Open(MODE_OLDFILE) = a handle
+         absent file   Lock = 0, IoErr 205 ERROR_OBJECT_NOT_FOUND
+                       Open(MODE_OLDFILE) = 0, IoErr 205
+         ordinary file Lock = a lock, OpenFromLock = a handle
+         directory     Lock = a lock, OpenFromLock = 0,
+                       IoErr 212 ERROR_OBJECT_WRONG_TYPE
+
+       So it is the FIRST route, and ERROR_ACTION_NOT_KNOWN is 209: the retry
+       at :201 could never have fired for NIL: whatever it did.  Note that
+       Lock() reports a DOS DEVICE as "not mounted", so keying this on a list
+       of device errors would be guesswork -- trying Open() answers it without
+       needing to know which error a given handler picks.
+
+       The absent-file row is the one that matters for the cost of this
+       branch: one extra DOS call, and the SAME errno, because 205 is
+       ERROR_OBJECT_NOT_FOUND which _errortable maps to ENOENT at :52.
+
+       One behaviour change worth knowing, from the directory row.  A
+       directory normally returns above as an FDFL_DIRLOCK fd at :173-184 and
+       never reaches here; it only arrives if Examine() failed on its lock.
+       In that case errno is now EPERM rather than ENOENT, because
+       ERROR_OBJECT_WRONG_TYPE is one of the three errors left commented out
+       of _errortable at :56-58, so __seterrno() falls through to its
+       terminator `0, EPERM` at :85.  POSIX would want EISDIR; neither value
+       is that, and this is not the branch to fix it in.
 
        __seterrno() replaces an unconditional errno = ENOENT that used to sit
        here, which reported "no such file" for every one of the cases above,
