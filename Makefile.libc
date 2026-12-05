@@ -1,6 +1,15 @@
 # ============================================================================
 #  Makefile.libc -- builds libcwos.a for WarpOS from the configured newlib
-#  build tree plus the three corrections that tree cannot supply.
+#  build tree plus the FOUR corrections that tree cannot supply.
+#
+#    4. lib_a-locale.o DIFFERS.  setlocale() reported SUCCESS for a locale it
+#       cannot honour -- measured, setlocale(LC_ALL,"pt_BR") returned "pt_BR"
+#       while decimal_point stayed "." and strtod("3,4") stopped at the comma.
+#       The repo's newlib/locale/locale.c refuses a non-C name for
+#       LC_NUMERIC, LC_MONETARY and LC_TIME, the three categories that carry
+#       no data without __HAVE_LOCALE_INFO__.  LC_CTYPE and LC_MESSAGES still
+#       accept names because both really do honour the charset part.  The
+#       reasoning and the hardware numbers are at newlib/locale/locale.c:522.
 #
 #  A plain `make` in the newlib tree does NOT produce the installed archive.
 #  Measured 1 Dec 2026, rebuilt libc.a (612 members) against installed
@@ -73,8 +82,9 @@ PSRC   := $(OBJDIR)/posixsrc
 # the six were built from /mnt/d/tmp/regexfix/src; keep __FILE__ identical
 PMAP   := -ffile-prefix-map=$(CURDIR)/$(PSRC)=/mnt/d/tmp/regexfix/src
 SMAP   := -ffile-prefix-map=$(REPO)newlib/stdlib=$(SRCTREE)/newlib/libc/stdlib
+LMAP   := -ffile-prefix-map=$(REPO)newlib/locale=$(SRCTREE)/newlib/libc/locale
 
-.PHONY: all check-newlib-h setenv posix6 verify install clean show
+.PHONY: all check-newlib-h setenv posix6 locale verify install clean show
 all: $(LIB)
 
 check-newlib-h:
@@ -91,6 +101,16 @@ setenv: check-newlib-h | $(OBJDIR)
 	  $(BASE) $(SMAP) -c $(REPO)newlib/stdlib/setenv_r.c \
 	  -o $(CURDIR)/$(OBJDIR)/lib_a-setenv_r.o
 	@echo "setenv_r: repo copy, $$(stat -c%s $(OBJDIR)/lib_a-setenv_r.o) b"
+
+# correction 4 -- the repo's locale.c, not the tree's.  setlocale() refuses a
+# locale it cannot honour for LC_NUMERIC/LC_MONETARY/LC_TIME; see the comment
+# at newlib/locale/locale.c:522.  Same shape as correction 1.
+locale: check-newlib-h | $(OBJDIR)
+	@cd $(NB)/libc/locale && $(CC) $(DEFS) -I$(TARG) \
+	  -I$(SRCTREE)/newlib/libc/include -I. -I$(SRCTREE)/newlib/libc/locale \
+	  $(BASE) $(LMAP) -c $(REPO)newlib/locale/locale.c \
+	  -o $(CURDIR)/$(OBJDIR)/lib_a-locale.o
+	@echo "locale: repo copy, $$(stat -c%s $(OBJDIR)/lib_a-locale.o) b"
 
 # correction 3 -- the six posix objects, by name
 posix6: check-newlib-h | $(OBJDIR)
@@ -118,13 +138,14 @@ posix6: check-newlib-h | $(OBJDIR)
 $(OBJDIR):
 	@mkdir -p $@
 
-# assemble: the tree's libc.a, minus correction 2, plus 1 and 3
-$(LIB): setenv posix6
+# assemble: the tree's libc.a, minus correction 2, plus 1, 3 and 4
+$(LIB): setenv posix6 locale
 	@[ -f $(NB)/libc.a ] || { echo "no $(NB)/libc.a -- run make in $(NB) first"; exit 1; }
 	@rm -rf $(OBJDIR)/members && mkdir -p $(OBJDIR)/members
 	@( cd $(OBJDIR)/members && $(AR) x $(NB)/libc.a )
 	@rm -f $(OBJDIR)/members/$(DROP)
 	@cp $(OBJDIR)/lib_a-setenv_r.o $(OBJDIR)/members/
+	@cp $(OBJDIR)/lib_a-locale.o   $(OBJDIR)/members/
 	@for f in $(POSIX6); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/; done
 	@$(STRIP) --strip-debug $(OBJDIR)/members/*.o
 	@rm -f $@
