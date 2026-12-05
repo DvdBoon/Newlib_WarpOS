@@ -5,7 +5,7 @@ NB=/mnt/d/tmp/newlib-rel-build
 LB=/mnt/d/tmp/libgloss-rel-build
 V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -c $D/diag4.c -o $D/diag4.o 2>&1 \
   | grep -vE "section attributes" | head -3

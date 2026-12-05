@@ -6,7 +6,7 @@ V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
 NB=/mnt/d/tmp/newlib-rel-build
 LB=/mnt/d/tmp/libgloss-rel-build
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 1. what it prints on this host (32-bit halves, so comparable) #####"
 gcc -O2 -m32 -o /tmp/helpers_host $G/helpers.c 2>/dev/null \

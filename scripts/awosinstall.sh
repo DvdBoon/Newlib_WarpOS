@@ -5,7 +5,7 @@ G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 1. where is libamigawos.a already installed? #####"
 for d in $L $NL /gg/ppc-warpos/lib /gg/lib /gg/ppc-warpos/newlib/lib; do

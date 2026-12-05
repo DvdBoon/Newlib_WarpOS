@@ -7,7 +7,7 @@ L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 INC=/gg/ppc-warpos/include
 K=/mnt/d/tmp/wos-libs/jpeg/keep
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 rm -rf $K/u $K/s; mkdir -p $K/u $K/s
 
 echo "##### 1. which headers are installed now, and do they need replacing? #####"

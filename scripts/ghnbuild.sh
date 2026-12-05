@@ -9,7 +9,7 @@ V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 NET=/gg/ppc-warpos/netinclude
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 K=/mnt/d/tmp/ghnfix
 P=$K/patchlib
 T=/mnt/d/tmp/gcctest
@@ -84,7 +84,7 @@ $LD -s -o $K/stacktest.exe $V/wosstart68k.o $L/startupwos.o $K/stacktest.o \
 printf "  ld exit %s   %s b\n" "$?" \
   "$([ -f $K/stacktest.exe ] && stat -c%s $K/stacktest.exe || echo NONE)"
 grep -E "definition of (__Pgethostname|setenv)" $K/l.err $K/l.out 2>/dev/null \
-  | sed 's|.*/ld-new: ||' | sed 's/^/    /'
+  | sed 's|.*/ppc-warpos-ld: ||' | sed 's/^/    /'
 [ -f $K/stacktest.exe ] || { head -15 $K/l.err | sed 's/^/    /'; exit 1; }
 
 echo

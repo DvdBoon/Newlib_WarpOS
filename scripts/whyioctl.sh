@@ -5,7 +5,7 @@ V=/mnt/d/tmp/wosstart
 H=/mnt/d/tmp/hellotest
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 1. does the PRE-flag libstdc++ reference ioctl? #####"
 for a in $L/libstdc++.a.pre-noioctl $L/libstdc++.a; do

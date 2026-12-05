@@ -4,7 +4,7 @@ G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 1. compile #####"
 rm -f $G/protest.o $G/protest.exe

@@ -2,14 +2,14 @@
 # Install the access.c/rename.c fixes after the 511/511 hardware pass.
 # Modelled on glossinstall2.sh, with its step 2 replaced: that step linked with
 # ppc-morphos-gcc, which goes through elf2exe3 and ignores -L. Here the sanity
-# link is ld-new against the INSTALLED archive only.
+# link is ppc-warpos-ld against the INSTALLED archive only.
 export PATH=/gg/bin:$PATH
 NL=/gg/ppc-warpos/newlib/lib
 L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
 K=/mnt/d/tmp/glossfix3
 P=$K/patchlib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 STAMP=$(date +%Y%m%d)
 BAK=$NL/libglosswos.a.pre-accessrename-$STAMP
 

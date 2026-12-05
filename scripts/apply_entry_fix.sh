@@ -5,7 +5,7 @@ V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
 NB=/mnt/d/tmp/newlib-rel-build
 LB=/mnt/d/tmp/libgloss-rel-build
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 VASM=/home/dennis/amiga-gcc/build-Linux-m68k-amigaos/vasm/vasmm68k_mot
 
 echo "##### 1. make _start global in startupwos.c #####"

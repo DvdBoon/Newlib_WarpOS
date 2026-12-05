@@ -1,7 +1,7 @@
 #!/bin/sh
 export PATH=/gg/bin:$PATH
-BU=/home/dennis/bu-ppc-build/binutils
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+BU=/home/dennis/bu-ppc-install/bin
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 S=/mnt/d/tmp/newlib-warpos-src/newlib-3.2.0
 NB=/mnt/d/tmp/newlib-rl-build
 B=/mnt/d/tmp/libgloss-ll-build
@@ -14,9 +14,9 @@ cd $B || exit 1
 INC="-I. -I$R/newlib/include -I$S/libgloss -I$NB/targ-include -I$S/newlib/libc/include"
 
 cp $K/patched.a $P/libglosswos.a
-$BU/ranlib $P/libglosswos.a 2>/dev/null
+$BU/ppc-warpos-ranlib $P/libglosswos.a 2>/dev/null
 printf "  patchlib libglosswos.a %s b / %s members\n" \
-  "$(stat -c%s $P/libglosswos.a)" "$($BU/ar t $P/libglosswos.a | wc -l)"
+  "$(stat -c%s $P/libglosswos.a)" "$($BU/ppc-warpos-ar t $P/libglosswos.a | wc -l)"
 
 ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -Wall -Wextra $INC \
   -c /mnt/d/tmp/scantest.c -o $K/scantest.o > $K/t.log 2>&1

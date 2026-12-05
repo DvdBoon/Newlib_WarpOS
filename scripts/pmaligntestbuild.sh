@@ -14,7 +14,7 @@ G=/mnt/d/tmp/gcctest
 NL=/gg/ppc-warpos/newlib/lib
 L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 K=/mnt/d/tmp/pmalignprobe
 P=$K/patchlib
 rm -rf $K; mkdir -p $K $P

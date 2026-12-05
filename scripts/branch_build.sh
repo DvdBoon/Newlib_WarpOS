@@ -3,7 +3,7 @@ export PATH=/gg/bin:$PATH
 M=/mnt/d/tmp/minimal
 V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/newlib-test
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "=== rebuild ==="
 cd /home/dennis/bu-ppc-build/bfd && make >/tmp/br1.log 2>&1; echo "bfd: $?"

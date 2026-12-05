@@ -1,7 +1,7 @@
 #!/bin/sh
 M=/mnt/d/tmp/minimal
 V=/mnt/d/tmp/wosstart
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### link the -mbaserel32 object #####"
 rm -f $M/b32.exe

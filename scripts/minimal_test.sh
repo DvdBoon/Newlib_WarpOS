@@ -2,7 +2,7 @@
 export PATH=/gg/bin:$PATH
 M=/mnt/d/tmp/minimal
 V=/mnt/d/tmp/wosstart
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 cd $M || exit 1
 
 echo "##### compile: plain, then -mrelocatable #####"

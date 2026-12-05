@@ -7,7 +7,7 @@ D=/mnt/d/tmp/diagtest
 O=/mnt/d/tmp/hellotest
 V=/mnt/d/tmp/wosstart
 P=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 I=$S/newlib/libc/include
 
 echo "##### rebuild libgloss against the corrected targ-include #####"

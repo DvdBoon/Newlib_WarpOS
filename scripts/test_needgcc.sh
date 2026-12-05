@@ -5,7 +5,7 @@ LB=/mnt/d/tmp/libgloss-rel-build
 V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
 G=/mnt/d/tmp/gcctest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### compile a program that needs libgcc helpers #####"
 ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -c $G/needgcc.c -o $G/needgcc.o 2>&1 | head -3

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build and link alloctest against the PATCHED archive with ld-new.
+# Build and link alloctest against the PATCHED archive with ppc-warpos-ld.
 export PATH=/gg/bin:$PATH
 S=/mnt/d/tmp/newlib-warpos-src/newlib-3.2.0
 NB=/mnt/d/tmp/newlib-rl-build
@@ -7,7 +7,7 @@ B=/mnt/d/tmp/libgloss-ll-build
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 K=/mnt/d/tmp/threefix
 P=$K/patchlib
 T=/mnt/d/tmp/gcctest
@@ -27,7 +27,7 @@ grep -E 'error:|warning:' $K/c.log | head -8 | sed 's/^/    /'
 [ -f $K/alloctest.o ] || exit 1
 
 echo
-echo "##### link with ld-new, patched -L FIRST #####"
+echo "##### link with ppc-warpos-ld, patched -L FIRST #####"
 $LD -s -o $K/alloctest.exe $V/wosstart68k.o $L/startupwos.o $K/alloctest.o \
    -L$P -L$NL -L$L -lgccwos -lglosswos -lcwos -lglosswos -lgccwos $L/end.o \
    -y malloc -y realloc -y memalign -y __memamiga_avail \
@@ -36,7 +36,7 @@ printf "  ld exit %s   %s b\n" "$?" \
   "$([ -f $K/alloctest.exe ] && stat -c%s $K/alloctest.exe || echo NONE)"
 echo "  which archive supplied each:"
 grep -E "definition of (malloc|realloc|memalign|__memamiga_avail)" \
-  $K/l.err $K/l.out 2>/dev/null | sed 's|.*/ld-new: ||' | sed 's/^/    /'
+  $K/l.err $K/l.out 2>/dev/null | sed 's|.*/ppc-warpos-ld: ||' | sed 's/^/    /'
 
 echo
 echo "##### PROOF the patched archive is the one used #####"

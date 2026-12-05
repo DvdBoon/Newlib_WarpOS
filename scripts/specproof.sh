@@ -17,7 +17,7 @@ echo "  --- is 'amiga' among them? ---"
 printf "    amiga in emulations: %s\n" "$($ILD --help 2>/dev/null | grep -i 'supported emulations' | grep -c amiga)"
 printf "    amiga in targets:    %s\n" "$($ILD --help 2>/dev/null | grep -i 'supported targets' | grep -c amiga)"
 echo "  --- our ld, for contrast ---"
-/home/dennis/bu-ppc-build/ld/ld-new --help 2>/dev/null | grep -i "supported emulations" | sed 's/^/    /'
+/home/dennis/bu-ppc-install/bin/ppc-warpos-ld --help 2>/dev/null | grep -i "supported emulations" | sed 's/^/    /'
 
 echo
 echo "##### 3. does a SPEC-DRIVEN C++ compile pick up the patched header? #####"

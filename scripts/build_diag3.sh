@@ -5,7 +5,7 @@ NB=/mnt/d/tmp/newlib-rel-build
 LB=/mnt/d/tmp/libgloss-rel-build
 V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### compile and link diag3 #####"
 ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -c $D/diag3.c -o $D/diag3.o 2>$D/d3.err

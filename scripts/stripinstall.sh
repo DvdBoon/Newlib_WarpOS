@@ -6,7 +6,7 @@ S=/mnt/d/tmp/WarpOS_Ports/pthreads
 G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 0. is there a strip for this target? #####"
 printf "  ppc-morphos-strip:  %s\n" "$(command -v ppc-morphos-strip || echo MISSING)"

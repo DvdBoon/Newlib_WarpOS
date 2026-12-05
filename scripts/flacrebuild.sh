@@ -6,7 +6,7 @@ V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 K=$D/keep
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 cd $F || exit 1
 
 echo "##### 1. with FLAC's own include set, is the POSIX branch on? #####"

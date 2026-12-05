@@ -5,7 +5,7 @@ V=/mnt/d/tmp/wosstart
 H=/mnt/d/tmp/hellotest
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 SPEC="-L$NL -L$L"
 CXXLIBS="-lstdc++ -lsupc++ -lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
 

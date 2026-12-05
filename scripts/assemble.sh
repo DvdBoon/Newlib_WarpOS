@@ -6,7 +6,7 @@ NL=/gg/ppc-warpos/newlib/lib
 L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
 G=/mnt/d/tmp/gcctest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 P=/mnt/d/tmp/lockpatch
 rm -rf $P; mkdir -p $P
 
@@ -55,7 +55,7 @@ $LD -s -o $P/twotask.exe $V/wosstart68k.o $L/startupwos.o /mnt/d/tmp/gate/twotas
 printf "  ld exit %s  size %s  undefined %s\n" "$?" \
   "$(stat -c%s $P/twotask.exe 2>/dev/null)" "$(grep -c 'undefined reference' $P/l.err)"
 grep -m6 'undefined reference' $P/l.err | sed 's/^/    /'
-cat $P/l.out $P/l.err 2>/dev/null | grep "definition of" | sed 's#/home/dennis/bu-ppc-build/ld/ld-new: ##' | sed 's/^/    /'
+cat $P/l.out $P/l.err 2>/dev/null | grep "definition of" | sed 's#/home/dennis/bu-ppc-install/bin/ppc-warpos-ld: ##' | sed 's/^/    /'
 
 echo
 echo "##### 5. deliver #####"

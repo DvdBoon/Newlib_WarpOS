@@ -11,7 +11,7 @@ export PATH=/gg/bin:$PATH
 NL=/gg/ppc-warpos/newlib/lib
 L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 W=/mnt/d/tmp/linkprobe
 rm -rf $W; mkdir -p $W
 

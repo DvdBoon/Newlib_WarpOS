@@ -7,7 +7,7 @@
 set -e
 export PATH=/gg/bin:$PATH
 S=/mnt/d/tmp/gcctest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
@@ -26,7 +26,7 @@ ppc-morphos-objdump -r gvartest.o 2>/dev/null \
   | grep -c "ADDR16_LO" | sed 's/^/  LO=/'
 
 echo
-echo "=== link with ld-new, straight to hunk ==="
+echo "=== link with ppc-warpos-ld, straight to hunk ==="
 $LD -s -o gvartest.exe $V/wosstart68k.o $L/startupwos.o gvartest.o \
    -L$NL -L$L \
    -lgccwos -lglosswos -lcwos -lglosswos -lgccwos $L/end.o \

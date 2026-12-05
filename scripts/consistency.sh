@@ -7,7 +7,7 @@ NL=/gg/ppc-warpos/newlib/lib
 L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
 H=/gg/ppc-warpos/newlib/include/newlib.h
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 K=/mnt/d/tmp/consist
 rm -rf $K; mkdir -p $K
 

@@ -49,7 +49,7 @@ H=/mnt/d/tmp/hellotest
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 echo "  --- recompile hello.c with no -mrelocatable on the command line ---"
 if [ -f $H/hello.c ]; then
   ppc-morphos-gcc --specs=warpup -O2 -c $H/hello.c -o $W/hello_self.o 2>/dev/null

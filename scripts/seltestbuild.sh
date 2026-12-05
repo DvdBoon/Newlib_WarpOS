@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build seltest against the PATCHED libglosswos.a, linking with ld-new.
+# Build seltest against the PATCHED libglosswos.a, linking with ppc-warpos-ld.
 # NEVER ppc-morphos-gcc for the link: its warpup spec runs elf2exe3 AND emits
 # its own -L/gg/ppc-warpos/newlib/lib before %{L*}, so -L$P is silently ignored
 # and the binary links the INSTALLED archive.
@@ -10,7 +10,7 @@ B=/mnt/d/tmp/libgloss-ll-build
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 K=/mnt/d/tmp/selnullfix
 P=$K/patchlib
 T=/mnt/d/tmp/gcctest
@@ -30,7 +30,7 @@ grep -E 'error:|warning:' $K/c.log | head -8 | sed 's/^/    /'
 [ -f $K/seltest.o ] || exit 1
 
 echo
-echo "##### link with ld-new, patched -L FIRST #####"
+echo "##### link with ppc-warpos-ld, patched -L FIRST #####"
 $LD -s -o $K/seltest.exe $V/wosstart68k.o $L/startupwos.o $K/seltest.o \
    -L$P -L$NL -L$L -lgccwos -lglosswos -lcwos -lglosswos -lgccwos $L/end.o \
    -y select -y usleep > $K/l.out 2> $K/l.err

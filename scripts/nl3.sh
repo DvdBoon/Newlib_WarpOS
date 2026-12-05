@@ -8,7 +8,7 @@ G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
 B=/mnt/d/tmp/libgcc-rel-build
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 I=$S/newlib/libc/include
 
 echo "##### 1. what the old libgloss dir had that the new one lacks #####"

@@ -6,7 +6,7 @@ NB=/mnt/d/tmp/newlib-rel-build
 LB=/mnt/d/tmp/libgloss-rel-build
 V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### when does __sinit run?  (the thing I had not read) #####"
 grep -rn "define CHECK_INIT" $S/newlib/libc/stdio/local.h | head -3

@@ -7,7 +7,7 @@ L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 INC=/gg/ppc-warpos/include
 K=/mnt/d/tmp/wos-libs/bzip2/keep
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 rm -rf $K && mkdir -p $K
 
 echo "##### 1. does the new bzlib.h differ from the installed one? #####"

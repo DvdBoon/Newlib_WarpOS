@@ -10,7 +10,7 @@ L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 INC=/gg/ppc-warpos/include
 K=$D/keep
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 cd $F || exit 1
 
 echo "##### 1. same object order and names, libFLAC from /gg #####"

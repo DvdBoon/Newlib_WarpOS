@@ -7,7 +7,7 @@ V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 INC=/gg/ppc-warpos/include
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 1. the tree holds variant B, the one I verified #####"
 if cmp -s $Z/libz.a $K/B.a; then echo "  confirmed identical to B.a"; else echo "  NOT B - stopping"; exit 1; fi

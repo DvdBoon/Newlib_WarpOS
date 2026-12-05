@@ -7,7 +7,7 @@ NL=/gg/ppc-warpos/newlib/lib
 L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
 G=/mnt/d/tmp/gcctest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 K=/mnt/d/tmp/wos-libs/flac/keep
 P=$K/patchlib
 mkdir -p $K $P

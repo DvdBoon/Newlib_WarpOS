@@ -3,7 +3,7 @@ export PATH=/gg/bin:$PATH
 G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 H=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 SPEC="-L/gg/ppc-warpos/newlib/lib -L/gg/ppc-warpos/lib"
 LIBS="-lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
 CXXLIBS="-lstdc++ -lsupc++ -lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
@@ -16,7 +16,7 @@ rm -f $G/pctest.exe
 $LD -s -o $G/pctest.exe $V/wosstart68k.o $H/startupwos.o $G/pctest.o $SPEC $LIBS $END \
    > $G/pct.out 2> $G/pct.trace
 echo "  ld exit: $?   size: $(stat -c%s $G/pctest.exe 2>/dev/null)"
-grep "ld-new:" $G/pct.trace | sort -u | head -5 | sed 's/^/    /'
+grep "ppc-warpos-ld:" $G/pct.trace | sort -u | head -5 | sed 's/^/    /'
 cp $G/pctest.exe /mnt/d/Downloads/pctest_warpos.exe 2>/dev/null
 
 echo

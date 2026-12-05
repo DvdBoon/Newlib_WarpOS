@@ -38,12 +38,12 @@ printf "  installed libglosswos.a: %s bytes, %s members, pathconf defined=%s\n" 
 echo
 echo "##### the C++ link that needed it #####"
 V=/mnt/d/tmp/wosstart; H=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 SPEC="-L/gg/ppc-warpos/newlib/lib -L/gg/ppc-warpos/lib"
 CXXLIBS="-lstdc++ -lsupc++ -lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
 rm -f $D/tmo2.exe
 $LD -s -o $D/tmo2.exe $V/wosstart68k.o $H/startupwos.o $D/tmo.o $SPEC $CXXLIBS \
    /gg/ppc-warpos/lib/end.o > $D/t2.out 2> $D/t2.trace
 echo "  ld exit: $?   size: $(stat -c%s $D/tmo2.exe 2>/dev/null)"
-echo "  the actual ld-new diagnostics:"
-grep "ld-new:" $D/t2.trace | sort -u | head -12 | sed 's/^/    /'
+echo "  the actual ppc-warpos-ld diagnostics:"
+grep "ppc-warpos-ld:" $D/t2.trace | sort -u | head -12 | sed 's/^/    /'

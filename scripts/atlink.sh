@@ -1,9 +1,9 @@
 #!/bin/sh
-# Link accesstest the native-hunk way: ld-new straight to hunk, no elf2exe.
+# Link accesstest the native-hunk way: ppc-warpos-ld straight to hunk, no elf2exe.
 # Recipe copied from assemble.sh:52-54, which is the one that produced the
 # hardware-proven envtest.exe.
 export PATH=/gg/bin:$PATH
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
@@ -20,7 +20,7 @@ if [ -f $D/accesstest.exe ]; then
 else
   echo "  already gone"
 fi
-[ -x "$LD" ] || { echo "  ld-new missing at $LD"; exit 1; }
+[ -x "$LD" ] || { echo "  ppc-warpos-ld missing at $LD"; exit 1; }
 
 echo
 echo "##### 1. compile the probe (-c only; the spec adds -mrelocatable) #####"

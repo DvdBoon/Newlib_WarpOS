@@ -3,7 +3,7 @@ export PATH=/gg/bin:$PATH
 G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 SPEC="-L/gg/ppc-warpos/newlib/lib -L/gg/ppc-warpos/lib"
 CXXLIBS="-lstdc++ -lsupc++ -lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
 

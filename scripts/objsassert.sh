@@ -1,7 +1,7 @@
 #!/bin/sh
 R=/mnt/d/tmp/Newlib_WarpOS-git
 NL=/gg/ppc-warpos/newlib/lib
-AR=/home/dennis/bu-ppc-build/binutils/ar
+AR=/home/dennis/bu-ppc-install/bin/ppc-warpos-ar
 W=/mnt/d/tmp/objsassert; rm -rf $W; mkdir -p $W
 
 sed -n '/^OBJS/,/[^\\]$/p' $R/newlib/warpos/libglosswos/Makefile \

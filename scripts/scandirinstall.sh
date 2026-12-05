@@ -1,7 +1,7 @@
 #!/bin/sh
 export PATH=/gg/bin:$PATH
-BU=/home/dennis/bu-ppc-build/binutils
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+BU=/home/dennis/bu-ppc-install/bin
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 S=/mnt/d/tmp/newlib-warpos-src/newlib-3.2.0
 NB=/mnt/d/tmp/newlib-rl-build
 B=/mnt/d/tmp/libgloss-ll-build
@@ -20,7 +20,7 @@ for f in $NL/libglosswos.a $NI/dirent.h; do
   else cp -p "$f" "$b"; printf "  %-52s -> %s\n" "$f" "$(basename $b)"; fi
 done
 printf "  before: libglosswos.a %s b / %s members   dirent.h %s b\n" \
-  "$(stat -c%s $NL/libglosswos.a)" "$($BU/ar t $NL/libglosswos.a | wc -l)" "$(stat -c%s $NI/dirent.h)"
+  "$(stat -c%s $NL/libglosswos.a)" "$($BU/ppc-warpos-ar t $NL/libglosswos.a | wc -l)" "$(stat -c%s $NI/dirent.h)"
 
 echo
 echo "############ 2. install the archive member ############"
@@ -32,10 +32,10 @@ ppc-morphos-ranlib $W/new.a
 [ -s $W/strip.err ] && sed 's/^/    strip: /' $W/strip.err
 cp $W/new.a $NL/libglosswos.a
 printf "  after : libglosswos.a %s b / %s members  HA %s LO %s  debug bytes %s\n" \
-  "$(stat -c%s $NL/libglosswos.a)" "$($BU/ar t $NL/libglosswos.a | wc -l)" \
-  "$($BU/objdump -r $NL/libglosswos.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$($BU/objdump -r $NL/libglosswos.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
-  "$($BU/objdump -h $NL/libglosswos.a 2>/dev/null | grep -cE '\.(stab|debug)')"
+  "$(stat -c%s $NL/libglosswos.a)" "$($BU/ppc-warpos-ar t $NL/libglosswos.a | wc -l)" \
+  "$($BU/ppc-warpos-objdump -r $NL/libglosswos.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$($BU/ppc-warpos-objdump -r $NL/libglosswos.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+  "$($BU/ppc-warpos-objdump -h $NL/libglosswos.a 2>/dev/null | grep -cE '\.(stab|debug)')"
 
 echo
 echo "############ 3. install the header ############"

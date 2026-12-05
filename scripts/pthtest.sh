@@ -5,7 +5,7 @@ P=/mnt/d/tmp/WarpOS_Ports/pthreads
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 1. compile the test #####"
 ppc-morphos-gcc --specs=warpup -O2 -D_POSIX_THREADS -I$P -c $G/pthtest.c -o $G/pthtest.o 2>$G/pt.log

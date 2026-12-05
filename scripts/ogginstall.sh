@@ -7,7 +7,7 @@ L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 INC=/gg/ppc-warpos/include
 K=$D/keep
-LD=/home/dennis/bu-ppc-build/ld/ld-new
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 rm -rf $K/u $K/s; mkdir -p $K/u $K/s
 
 echo "##### 1. headers: what changes #####"
