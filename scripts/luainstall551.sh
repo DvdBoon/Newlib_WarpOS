@@ -48,6 +48,18 @@ printf "  lua_newuserdatauv in archive (5.4+ spelling) : %s\n" "$($BU/ppc-warpos
 printf "  lua_newuserdatauv declared in header         : %s\n" "$(grep -c 'lua_newuserdatauv' $G/include/lua.h)"
 
 echo
+# STEP 5 ONLY HOLDS WHILE libc AND libgloss ARE THE ONES OF THAT DAY.
+# lua551.exe was linked 5 Dec 2026 19:51:20 against libglosswos.a 235596 b and
+# libcwos.a 1260832 b.  Both have moved since, and on 6 Dec the relink came out
+# 585024 b against the delivered 584956 b.  Measured, bisected one library at a
+# time: old libgloss alone 584900 (-124), old libc alone 585080 (+56), both
+# period-correct 584956 and BYTE-IDENTICAL.  -124 + 56 = -68.
+# So a "differs" here is NOT evidence of a bad install -- it means a library
+# changed.  To make it conclusive, relink against the dated backups
+# libglosswos.a.pre-renamefix-20261205-210639 and
+# libcwos.a.pre-locale-20261205-225105, which reproduces the delivered binary
+# exactly.  Lua does link libgloss members (read.o, open.o, rename.o), so this
+# will drift again; it does NOT link usleep.o.
 echo "=== 5. relink from the INSTALLED pair and compare to the delivered binary ==="
 cd $B || exit 1
 $LD -s -o lua_from_installed.exe /mnt/d/tmp/wosstart/wosstart68k.o \
