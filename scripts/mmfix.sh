@@ -1,8 +1,8 @@
 #!/bin/sh
 export PATH=/gg/bin:$PATH
 BU=/home/dennis/bu-ppc-install/bin
-NM=$BU/ppc-warpos-nm
-LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
+NM=$BU/ppc-amigaos-nm
+LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
 G=/gg/ppc-warpos
 L=$G/newlib/lib
 NEW=/mnt/d/tmp/final/libmikmod.a
@@ -12,38 +12,38 @@ W=/mnt/d/tmp/mmfix; rm -rf $W; mkdir -p $W/x; cd $W || exit 1
 echo "############ 1. restore the known-good archive first ############"
 cp -p $L/libmikmod.a.pre-fix $L/libmikmod.a
 printf "  restored: %s b / %s members  HA %s LO %s\n" \
-  "$(stat -c%s $L/libmikmod.a)" "$($BU/ppc-warpos-ar t $L/libmikmod.a | wc -l)" \
-  "$($BU/ppc-warpos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$($BU/ppc-warpos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(stat -c%s $L/libmikmod.a)" "$($BU/ppc-amigaos-ar t $L/libmikmod.a | wc -l)" \
+  "$($BU/ppc-amigaos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$($BU/ppc-amigaos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "############ 2. does the unstripped archive even carry debug bytes? ############"
 printf "  unstripped %s b   members with .stab/.debug sections: %s\n" \
-  "$(stat -c%s $NEW)" "$($BU/ppc-warpos-objdump -h $NEW 2>/dev/null | grep -cE '\.(stab|debug)')"
+  "$(stat -c%s $NEW)" "$($BU/ppc-amigaos-objdump -h $NEW 2>/dev/null | grep -cE '\.(stab|debug)')"
 printf "  the 68k member's format: %s\n" \
-  "$($BU/ppc-warpos-objdump -f $NEW 2>/dev/null | grep -A1 'drv_ahi_68k' | grep -oE 'file format [a-z0-9-]+' | head -1)"
+  "$($BU/ppc-amigaos-objdump -f $NEW 2>/dev/null | grep -A1 'drv_ahi_68k' | grep -oE 'file format [a-z0-9-]+' | head -1)"
 
 echo
 echo "############ 3. strip ONLY the ELF members, leave the hunk one alone ############"
-( cd $W/x && $BU/ppc-warpos-ar x $NEW )
+( cd $W/x && $BU/ppc-amigaos-ar x $NEW )
 hunk=0; elf=0; failed=0
 for f in $W/x/*.o; do
-  if $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q 'file format elf32-powerpc'; then
+  if $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -q 'file format elf32-powerpc'; then
     ppc-morphos-strip --strip-debug "$f" 2>> $W/strip.err || failed=$((failed+1))
     elf=$((elf+1))
   else
     hunk=$((hunk+1))
     printf "  left unstripped (not ELF): %-18s %s\n" "$(basename $f)" \
-      "$($BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -oE 'file format [a-z0-9-]+')"
+      "$($BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -oE 'file format [a-z0-9-]+')"
   fi
 done
 printf "  ELF members stripped %s   non-ELF left alone %s   strip failures %s\n" "$elf" "$hunk" "$failed"
 [ -s $W/strip.err ] && head -3 $W/strip.err | sed 's/^/      /'
 
 rm -f $W/fixed.a
-( cd $W/x && $BU/ppc-warpos-ar rc $W/fixed.a *.o )
-$BU/ppc-warpos-ranlib $W/fixed.a
-printf "  rebuilt archive %s b / %s members\n" "$(stat -c%s $W/fixed.a)" "$($BU/ppc-warpos-ar t $W/fixed.a | wc -l)"
+( cd $W/x && $BU/ppc-amigaos-ar rc $W/fixed.a *.o )
+$BU/ppc-amigaos-ranlib $W/fixed.a
+printf "  rebuilt archive %s b / %s members\n" "$(stat -c%s $W/fixed.a)" "$($BU/ppc-amigaos-ar t $W/fixed.a | wc -l)"
 printf "  helper symbols in the index: %s\n" \
   "$($NM --defined-only $W/fixed.a 2>/dev/null | awk '$3=="AHI_Submit68k"||$3=="Wait_Fill_Send_68k"' | wc -l)"
 

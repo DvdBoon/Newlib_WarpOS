@@ -7,7 +7,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-warpos-ld
+LD=$BU/ppc-amigaos-ld
 R=/mnt/d/tmp/Newlib_WarpOS-git
 T=$R/tests
 STAGE=/mnt/d/tmp/localefix-lib
@@ -21,8 +21,8 @@ cp "$R/libcwos.a" "$STAGE/libcwos.a" || exit 1
 SZ=$(stat -c%s $STAGE/libcwos.a)
 printf "  %s  %s b\n" "$STAGE/libcwos.a" "$SZ"
 printf "  symbols in the index: setlocale=%s __loadlocale=%s\n" \
-  "$($BU/ppc-warpos-nm --defined-only $STAGE/libcwos.a 2>/dev/null | grep -cw 'T setlocale')" \
-  "$($BU/ppc-warpos-nm --defined-only $STAGE/libcwos.a 2>/dev/null | grep -cw 'T __loadlocale')"
+  "$($BU/ppc-amigaos-nm --defined-only $STAGE/libcwos.a 2>/dev/null | grep -cw 'T setlocale')" \
+  "$($BU/ppc-amigaos-nm --defined-only $STAGE/libcwos.a 2>/dev/null | grep -cw 'T __loadlocale')"
 
 mkdir -p "$W"; cd "$W" || exit 1
 LIBS="-L$STAGE -L$B -L/gg/ppc-warpos/newlib/lib -L/gg/ppc-warpos/lib"

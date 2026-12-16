@@ -6,7 +6,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-warpos-ld
+LD=$BU/ppc-amigaos-ld
 R=/mnt/d/tmp/Newlib_WarpOS-git
 PROVEN=/mnt/d/tmp/localefix-lib/libcwos.a      # what the probes linked
 W=/mnt/d/tmp/localefix-build                   # where those binaries live
@@ -17,8 +17,8 @@ echo "=== 1. the source on disk still matches what the probes ran ==="
 cd "$R" || exit 1
 make -f Makefile.libc all 2>&1 | tail -1 | sed 's/^/  /'
 P=/mnt/d/tmp/libc-inst-mem; rm -rf $P; mkdir -p $P/new $P/old
-( cd $P/new && $BU/ppc-warpos-ar x "$R/libcwos.a" )
-( cd $P/old && $BU/ppc-warpos-ar x "$PROVEN" )
+( cd $P/new && $BU/ppc-amigaos-ar x "$R/libcwos.a" )
+( cd $P/old && $BU/ppc-amigaos-ar x "$PROVEN" )
 same=0; diff=0
 for o in $P/new/*.o; do
   b=$(basename $o)
@@ -29,11 +29,11 @@ printf "  byte-identical %s   differ %s\n" "$same" "$diff"
 
 echo
 echo "=== 2. index checks on what is about to be installed ==="
-mem=$($BU/ppc-warpos-ar t "$R/libcwos.a" | wc -l)
-fmt=$(for f in $P/new/*.o; do $BU/ppc-warpos-objdump -f "$f"; done | grep -c 'file format')
+mem=$($BU/ppc-amigaos-ar t "$R/libcwos.a" | wc -l)
+fmt=$(for f in $P/new/*.o; do $BU/ppc-amigaos-objdump -f "$f"; done | grep -c 'file format')
 bad=0
 for f in $P/new/*.o; do
-  $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
+  $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
     bad=$((bad+1)); echo "  NON-ELF $(basename $f)"; }
 done
 printf "  members %s, objdump read %s, non-ELF %s\n" "$mem" "$fmt" "$bad"
@@ -47,7 +47,7 @@ printf "  members %s, objdump read %s, non-ELF %s\n" "$mem" "$fmt" "$bad"
 # called from $( ) it would only leave the subshell and the script would go on.
 nmdump() {              # nmdump <outfile> <archive> [nm args...]
   _o=$1; _a=$2; shift 2
-  "$BU/ppc-warpos-nm" "$@" "$_a" > "$_o" 2> "$_o.err" || {
+  "$BU/ppc-amigaos-nm" "$@" "$_a" > "$_o" 2> "$_o.err" || {
     echo "  STOP: nm failed on $_a"; sed 's/^/       /' "$_o.err"; return 1; }
   [ -s "$_o" ] || { echo "  STOP: nm gave NO output for $_a"; return 1; }
 }
@@ -67,7 +67,7 @@ cp "$R/libcwos.a" /mnt/d/tmp/libc-idxtest.a
 # construction and the check could never fail.
 nmdump "$P/armap-before.txt" /mnt/d/tmp/libc-idxtest.a --print-armap || exit 1
 before=$(grep -c ' in ' "$P/armap-before.txt")
-$BU/ppc-warpos-ranlib /mnt/d/tmp/libc-idxtest.a
+$BU/ppc-amigaos-ranlib /mnt/d/tmp/libc-idxtest.a
 nmdump "$P/armap-after.txt" /mnt/d/tmp/libc-idxtest.a --print-armap || exit 1
 after=$(grep -c ' in ' "$P/armap-after.txt")
 printf "  armap before %s, after a patched ranlib %s\n" "$before" "$after"

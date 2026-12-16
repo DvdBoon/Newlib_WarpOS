@@ -3,10 +3,10 @@ set -u
 BU=/home/dennis/bu-ppc-install/bin
 A=/mnt/d/tmp/enotty-lib/libglosswos.a
 echo "=== what symbols isatty.o actually defines ==="
-$BU/ppc-warpos-nm "$A" 2>/dev/null | grep -iA4 'isatty\.o:' | head -12
+$BU/ppc-amigaos-nm "$A" 2>/dev/null | grep -iA4 'isatty\.o:' | head -12
 echo
 echo "=== any isatty symbol in the archive index ==="
-$BU/ppc-warpos-nm --defined-only "$A" 2>/dev/null | grep -i isatty
+$BU/ppc-amigaos-nm --defined-only "$A" 2>/dev/null | grep -i isatty
 echo
 echo "=== do probe 2 and probe 3 differ at all? ==="
 P2=/mnt/d/tmp/einvalprobe-build/einvalprobe2.exe

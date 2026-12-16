@@ -6,7 +6,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-warpos-ld
+LD=$BU/ppc-amigaos-ld
 R=/mnt/d/tmp/Newlib_WarpOS-git
 T=$R/tests
 STAGE=/mnt/d/tmp/enotty-lib
@@ -31,18 +31,18 @@ echo "  (non-zero exit BY DESIGN)"
 echo
 echo "=== 4. index guard ==="
 I=/mnt/d/tmp/enotty-idx; rm -rf $I; mkdir -p $I
-( cd $I && $BU/ppc-warpos-ar x "$R/libglosswos.a" )
-mem=$($BU/ppc-warpos-ar t "$R/libglosswos.a" | wc -l)
-fmt=$(for f in $I/*; do $BU/ppc-warpos-objdump -f "$f" 2>/dev/null; done | grep -c 'file format')
+( cd $I && $BU/ppc-amigaos-ar x "$R/libglosswos.a" )
+mem=$($BU/ppc-amigaos-ar t "$R/libglosswos.a" | wc -l)
+fmt=$(for f in $I/*; do $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null; done | grep -c 'file format')
 bad=0
 for f in $I/*; do
-  $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
+  $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
     bad=$((bad+1)); echo "  NON-ELF $(basename $f)"; }
 done
 printf "  members %s, objdump read %s, non-ELF %s\n" "$mem" "$fmt" "$bad"
 [ "$mem" = "$fmt" ] && [ "$bad" = 0 ] || { echo "  STOP"; exit 1; }
 printf "  index has 'T _isatty': %s\n" \
-  "$($BU/ppc-warpos-nm --defined-only "$R/libglosswos.a" 2>/dev/null | grep -cw 'T _isatty')"
+  "$($BU/ppc-amigaos-nm --defined-only "$R/libglosswos.a" 2>/dev/null | grep -cw 'T _isatty')"
 
 echo
 echo "=== 5. stage ==="

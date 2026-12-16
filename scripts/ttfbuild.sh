@@ -36,16 +36,16 @@ grep 'warning:' b.log | head -6 | sed 's/^/      /'
 echo
 echo "=== archive and HA/LO ==="
 rm -f libSDL_ttf.a
-$BU/ppc-warpos-ar rc libSDL_ttf.a SDL_ttf.o && $BU/ppc-warpos-ranlib libSDL_ttf.a
+$BU/ppc-amigaos-ar rc libSDL_ttf.a SDL_ttf.o && $BU/ppc-amigaos-ranlib libSDL_ttf.a
 printf "  libSDL_ttf.a %s b, %s member(s), HA %s LO %s   (installed: 24846 b, 28/30)\n" \
-  "$(stat -c%s libSDL_ttf.a)" "$($BU/ppc-warpos-ar t libSDL_ttf.a | wc -l)" \
-  "$($BU/ppc-warpos-objdump -r libSDL_ttf.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$($BU/ppc-warpos-objdump -r libSDL_ttf.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(stat -c%s libSDL_ttf.a)" "$($BU/ppc-amigaos-ar t libSDL_ttf.a | wc -l)" \
+  "$($BU/ppc-amigaos-objdump -r libSDL_ttf.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$($BU/ppc-amigaos-objdump -r libSDL_ttf.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "=== step 4: exports against the installed archive ==="
-$BU/ppc-warpos-nm $G/newlib/lib/libSDL_ttf.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"{print $3}' | sort -u > /tmp/t.old
-$BU/ppc-warpos-nm libSDL_ttf.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"{print $3}' | sort -u > /tmp/t.new
+$BU/ppc-amigaos-nm $G/newlib/lib/libSDL_ttf.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"{print $3}' | sort -u > /tmp/t.old
+$BU/ppc-amigaos-nm libSDL_ttf.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"{print $3}' | sort -u > /tmp/t.new
 printf "  installed %s exports, rebuilt %s   lost %s   gained %s\n" \
   "$(wc -l < /tmp/t.old)" "$(wc -l < /tmp/t.new)" \
   "$(comm -23 /tmp/t.old /tmp/t.new | wc -l)" "$(comm -13 /tmp/t.old /tmp/t.new | wc -l)"

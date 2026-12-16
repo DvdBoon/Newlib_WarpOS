@@ -18,7 +18,7 @@ B=/mnt/d/tmp/mmbuild; rm -rf $B; mkdir -p $B; cd $B || exit 1
 
 echo "=== 0. does the INSTALLED archive use pthreads?  match it ==="
 printf "  pthread imports in installed libmikmod.a: %s\n" \
-  "$($BU/ppc-warpos-nm $L/libmikmod.a 2>/dev/null | awk '$1=="U"{print $2}' | grep -c '^pthread_')"
+  "$($BU/ppc-amigaos-nm $L/libmikmod.a 2>/dev/null | awk '$1=="U"{print $2}' | grep -c '^pthread_')"
 
 cat > config.h <<'EOF'
 /* config.h for libmikmod 3.3.17 on WarpOS -- hand-written because configure
@@ -71,7 +71,7 @@ INC="-I. -I$A/include -I$G/include -I$G/os-includeppc"
 echo
 echo "=== 1. compile exactly the 47 the installed archive holds ==="
 OK=0; FAIL=0
-for m in $($BU/ppc-warpos-ar t $L/libmikmod.a); do
+for m in $($BU/ppc-amigaos-ar t $L/libmikmod.a); do
   base=$(basename $m .o)
   src=$(find $A/playercode $A/loaders $A/drivers $A/depackers $A/mmio $A/posix \
         -name "$base.c" 2>/dev/null | head -1)
@@ -87,17 +87,17 @@ cat *.log 2>/dev/null | grep 'warning:' | sed 's/.*warning: //' | sort | uniq -c
 
 echo
 echo "=== 2. THE THREE NUMBERS ==="
-$BU/ppc-warpos-ar rc libmikmod.a *.o && $BU/ppc-warpos-ranlib libmikmod.a
+$BU/ppc-amigaos-ar rc libmikmod.a *.o && $BU/ppc-amigaos-ranlib libmikmod.a
 printf "  libmikmod.a %s b, %s members (installed 393814 b, 47)\n" \
-  "$(stat -c%s libmikmod.a)" "$($BU/ppc-warpos-ar t libmikmod.a | wc -l)"
+  "$(stat -c%s libmikmod.a)" "$($BU/ppc-amigaos-ar t libmikmod.a | wc -l)"
 printf "  ADDR16_HA %s   ADDR16_LO %s   (installed 1019 / 1986)\n" \
-  "$($BU/ppc-warpos-objdump -r libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$($BU/ppc-warpos-objdump -r libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$($BU/ppc-amigaos-objdump -r libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$($BU/ppc-amigaos-objdump -r libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "=== 3. step 4: exports, raw and with gcc serials stripped ==="
-$BU/ppc-warpos-nm $L/libmikmod.a 2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}' | sort -u > old.sym
-$BU/ppc-warpos-nm libmikmod.a    2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}' | sort -u > new.sym
+$BU/ppc-amigaos-nm $L/libmikmod.a 2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}' | sort -u > old.sym
+$BU/ppc-amigaos-nm libmikmod.a    2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}' | sort -u > new.sym
 printf "  installed %s defs, rebuilt %s   LOST %s   gained %s\n" \
   "$(wc -l < old.sym)" "$(wc -l < new.sym)" \
   "$(comm -23 old.sym new.sym | wc -l)" "$(comm -13 old.sym new.sym | wc -l)"
@@ -109,7 +109,7 @@ comm -23 old.base new.base | head -12 | sed 's/^/      lost: /'
 
 echo
 echo "=== 4. the 23 names libSDL_mixer imports: all present? ==="
-$BU/ppc-warpos-nm $L/libSDL_mixer.a 2>/dev/null | awk '$1=="U"{print $2}' | sort -u \
+$BU/ppc-amigaos-nm $L/libSDL_mixer.a 2>/dev/null | awk '$1=="U"{print $2}' | sort -u \
   | grep -E '^MikMod_|^Player_|^Sample_|^MD_|^md_|^Voice_|^Unimod|^MUnit' > mix.want
 MISS=0
 while read -r s; do grep -qx "$s" new.sym || { printf "      MISSING %s\n" "$s"; MISS=$((MISS+1)); }; done < mix.want
@@ -117,10 +117,10 @@ printf "  of %s wanted by the mixer, missing: %s\n" "$(wc -l < mix.want)" "$MISS
 
 echo
 echo "=== 5. unresolved against /gg ==="
-$BU/ppc-warpos-nm libmikmod.a 2>/dev/null | awk '$1=="U"{print $2}' | sort -u > need.sym
+$BU/ppc-amigaos-nm libmikmod.a 2>/dev/null | awk '$1=="U"{print $2}' | sort -u > need.sym
 for a in $L/*.a $G/lib/*.a; do
   case "$a" in *.pre-*) continue ;; esac
-  [ -f "$a" ] && $BU/ppc-warpos-nm "$a" 2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}'
+  [ -f "$a" ] && $BU/ppc-amigaos-nm "$a" 2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}'
 done | sort -u > have.sym
 printf "  imports %s   unresolved: %s\n" "$(wc -l < need.sym)" "$(comm -23 need.sym have.sym | wc -l)"
 comm -23 need.sym have.sym | head -12 | sed 's/^/      /'

@@ -6,7 +6,7 @@ G=/mnt/d/tmp/gcctest
 H=/mnt/d/tmp/hellotest
 V=/mnt/d/tmp/wosstart
 D=/mnt/d/Downloads
-LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
 W=/mnt/d/tmp/rebuild3
 rm -rf $W; mkdir -p $W
 

@@ -9,7 +9,7 @@ G=/mnt/d/tmp/gcctest
 NL=/gg/ppc-warpos/newlib/lib
 L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
-LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
 K=/mnt/d/tmp/regexprobe3
 rm -rf $K; mkdir -p $K
 

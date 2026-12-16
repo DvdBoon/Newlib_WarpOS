@@ -5,7 +5,7 @@ L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
 K=/mnt/d/tmp/glossfix2
 P=$K/patchlib
-LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
 STAMP=$(date +%Y%m%d)
 BAK=$NL/libglosswos.a.pre-fdguards-$STAMP
 

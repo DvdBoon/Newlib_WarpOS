@@ -3,7 +3,7 @@ export PATH=/gg/bin:$PATH
 D=/mnt/d/tmp/wos-libs/sdlbuild
 B=/mnt/d/tmp/wos-libs/sdltest
 G=/gg/ppc-warpos
-LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
 cd $D || exit 1
 echo "=== 1. re-archive with the underscore-free hunk objects ==="
 rm -f libSDL.a

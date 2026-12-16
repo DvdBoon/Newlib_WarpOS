@@ -1,8 +1,8 @@
 #!/bin/sh
 export PATH=/gg/bin:$PATH
 BU=/home/dennis/bu-ppc-install/bin
-NM=$BU/ppc-warpos-nm
-LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
+NM=$BU/ppc-amigaos-nm
+LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
 A=/mnt/d/tmp/wos-libs/libmikmod/gz/libmikmod-3.3.17
 G=/gg/ppc-warpos
 L=$G/newlib/lib
@@ -26,10 +26,10 @@ ppc-morphos-ranlib $W/new.a
 [ -s $W/strip.err ] && sed 's/^/    strip: /' $W/strip.err
 cp $W/new.a $L/libmikmod.a
 printf "  libmikmod.a %s -> %s b / %s members  HA %s LO %s  debug %s\n" \
-  "393814" "$(stat -c%s $L/libmikmod.a)" "$($BU/ppc-warpos-ar t $L/libmikmod.a | wc -l)" \
-  "$($BU/ppc-warpos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$($BU/ppc-warpos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
-  "$($BU/ppc-warpos-objdump -h $L/libmikmod.a 2>/dev/null | grep -cE '\.(stab|debug)')"
+  "393814" "$(stat -c%s $L/libmikmod.a)" "$($BU/ppc-amigaos-ar t $L/libmikmod.a | wc -l)" \
+  "$($BU/ppc-amigaos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$($BU/ppc-amigaos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+  "$($BU/ppc-amigaos-objdump -h $L/libmikmod.a 2>/dev/null | grep -cE '\.(stab|debug)')"
 
 echo
 echo "############ 3. install mikmod.h ############"
@@ -50,8 +50,8 @@ printf "  gained total: %s\n" "$(comm -13 $W/s_i $W/s_n | wc -l)"
 
 echo
 echo "############ 5. strip proof A: every member, section by section ############"
-( cd $W/a_i && $BU/ppc-warpos-ar x $NEW )
-( cd $W/a_n && $BU/ppc-warpos-ar x $L/libmikmod.a )
+( cd $W/a_i && $BU/ppc-amigaos-ar x $NEW )
+( cd $W/a_n && $BU/ppc-amigaos-ar x $L/libmikmod.a )
 d=0; sec=0; miss=0
 for f in $W/a_i/*.o; do
   m=$(basename $f)
