@@ -1,0 +1,175 @@
+# ============================================================================
+#  Makefile.newlib -- produces the configured newlib build tree that
+#  Makefile.libc consumes as $(NB), and carries the one change newlib's own
+#  build system needs for this target.
+#
+#  WHY THIS EXISTS.  Makefile.libc extracts the bulk of libcwos.a from
+#  $(NB)/libc.a; it does not compile it.  Until this file, nothing tracked
+#  produced $(NB) at all -- the only script on disk that did was rlbuild.sh,
+#  which still calls ppc-morphos-gcc and --specs=warpup, neither of which is
+#  installed any more.  A fresh clone therefore could not build newlib.
+#
+#  THE config.sub CHANGE.  newlib ships its OWN config.sub (31613 b, 1797 lines
+#  in 3.2.0) and it does not know this system, so --host=ppc-warpos is rejected
+#  outright:
+#
+#    Invalid configuration `ppc-warpos': system `warpos' not recognized
+#
+#  Two edits fix it, both modelled byte-for-byte on the morphos entries that
+#  were already there (three tabs for a case label, four for its body):
+#
+#    1. a `warpos)` case after the `morphos)` one, setting
+#       basic_machine=powerpc-unknown and os=warpos
+#    2. `| warpos*` beside `| morphos*` in the recognised-OS list
+#
+#  They are applied by `patch-config-sub` rather than carried as a copy of the
+#  whole file: the change is five lines, config.sub is an upstream GNU file with
+#  its own update cadence, and this repo is a flat overlay of adapted libc
+#  sources with no path that means "newlib's root".
+#
+#  `patch-config-sub` IS IDEMPOTENT and keeps a backup.  Running it on an
+#  already-patched tree reports that and changes nothing.  config.sub lives in
+#  an EXTRACTED SOURCE TREE, which is not ours to recreate, so it is never
+#  rewritten without config.sub.pre-warpos being written first and compared.
+# ============================================================================
+
+SRCTREE    ?= /mnt/d/tmp/newlib-warpos-src/newlib-3.2.0
+NB         ?= /home/dennis/newlib-warpos-build
+TOOLDIR    ?= /gg/bin
+
+CC         := ppc-warpos-gcc
+AR         := $(TOOLDIR)/ppc-warpos-ar
+READELF    := $(TOOLDIR)/ppc-warpos-readelf
+
+SUB        := $(SRCTREE)/config.sub
+
+.PHONY: all check-config-sub patch-config-sub configure build show clean
+
+all: build
+
+# --------------------------------------------------------------------------
+#  Ask config.sub itself.  Three questions, not one: the triplet we need must
+#  resolve, the morphos one must STILL resolve (so the edit added a case rather
+#  than replacing one), and a nonsense system must still be rejected (so a
+#  config.sub that accepts everything cannot pass this check).
+# --------------------------------------------------------------------------
+check-config-sub:
+	@[ -f $(SUB) ] || { echo "no $(SUB) -- is $(SRCTREE) an extracted newlib?"; exit 1; }
+	@w=$$(sh $(SUB) ppc-warpos 2>&1); \
+	 m=$$(sh $(SUB) ppc-morphos 2>&1); \
+	 z=$$(sh $(SUB) ppc-zzznope 2>&1); \
+	 echo "config.sub: ppc-warpos -> $$w"; \
+	 echo "            ppc-morphos -> $$m   (control, must still resolve)"; \
+	 echo "            ppc-zzznope -> $$z   (control, must be rejected)"; \
+	 [ "$$w" = "powerpc-unknown-warpos" ] || \
+	   { echo "config.sub does not know ppc-warpos -- run 'make -f Makefile.newlib patch-config-sub'"; exit 1; }; \
+	 [ "$$m" = "powerpc-unknown-morphos" ] || \
+	   { echo "the morphos case stopped working -- the edit replaced it instead of adding beside it"; exit 1; }; \
+	 case "$$z" in *"not recognized"*) ;; *) echo "config.sub accepted a nonsense system -- this check proves nothing"; exit 1;; esac
+
+# --------------------------------------------------------------------------
+#  Apply the two edits.  Idempotent: if check-config-sub already passes, this
+#  reports that and returns.
+# --------------------------------------------------------------------------
+patch-config-sub:
+	@[ -f $(SUB) ] || { echo "no $(SUB)"; exit 1; }
+	@if [ "$$(sh $(SUB) ppc-warpos 2>&1)" = "powerpc-unknown-warpos" ]; then \
+	   echo "config.sub already knows ppc-warpos -- nothing to do"; exit 0; fi; \
+	 cp -p $(SUB) $(SUB).pre-warpos; \
+	 cmp -s $(SUB) $(SUB).pre-warpos || { echo "backup differs from the original -- refusing"; exit 1; }; \
+	 echo "backed up to $(SUB).pre-warpos ($$(stat -c%s $(SUB).pre-warpos) b)"; \
+	 lbl=$$(printf '\t\t\tmorphos)'); \
+	 n=$$(grep -n "^$$lbl$$" $(SUB) | cut -d: -f1); \
+	 [ -n "$$n" ] || { echo "no morphos case label to model on -- refusing"; exit 1; }; \
+	 [ "$$(echo "$$n" | wc -l)" = 1 ] || { echo "morphos case label appears more than once -- refusing"; exit 1; }; \
+	 end=$$((n+3)); \
+	 [ "$$(sed -n "$${end}p" $(SUB))" = "$$(printf '\t\t\t\t;;')" ] || \
+	   { echo "line $$end is not the morphos case's ;; -- refusing"; exit 1; }; \
+	 blk=$$(mktemp); \
+	 printf '\t\t\twarpos)\n\t\t\t\tbasic_machine=powerpc-unknown\n\t\t\t\tos=warpos\n\t\t\t\t;;\n' > $$blk; \
+	 sed -i "$${end}r $$blk" $(SUB); \
+	 rm -f $$blk; \
+	 before=$$(grep -c 'warpos\*' $(SUB)); \
+	 sed -i 's/| morphos\* | superux\*/| morphos* | warpos* | superux*/' $(SUB); \
+	 after=$$(grep -c 'warpos\*' $(SUB)); \
+	 echo "OS-list entries for warpos*: $$before -> $$after"; \
+	 [ "$$after" = 1 ] || { echo "the OS-list edit did not apply once -- refusing"; exit 1; }; \
+	 echo "patched; re-checking"
+	@$(MAKE) --no-print-directory -f $(firstword $(MAKEFILE_LIST)) check-config-sub SRCTREE=$(SRCTREE)
+
+# --------------------------------------------------------------------------
+#  configure.  These are rlbuild.sh's options -- the line that produced what is
+#  installed -- with --host/CC moved to ppc-warpos and the spec file and
+#  -mrelocatable DROPPED: DRIVER_SELF_SPECS supplies the latter, measured as
+#  -mrelocatable appearing on the cc1 line of a compile that asked for neither.
+#
+#  libc_cv_initfinit_array=no is required; without it configure probes for an
+#  .init_array the hunk route does not provide.
+# --------------------------------------------------------------------------
+configure: check-config-sub
+	@[ ! -e $(NB)/newlib/configure ] || \
+	  { echo "$(NB) looks like a SOURCE tree, not a build dir -- refusing to erase it"; exit 1; }
+	@rm -rf $(NB)
+	@mkdir -p $(NB)
+	@cd $(NB) && PATH=$$PATH:$(TOOLDIR) $(SRCTREE)/newlib/configure \
+	   --host=ppc-warpos \
+	   --enable-newlib-mb \
+	   --enable-newlib-io-c99-formats \
+	   --enable-newlib-io-long-long \
+	   --enable-newlib-retargetable-locking \
+	   --disable-shared \
+	   --disable-multilib \
+	   --disable-dependency-tracking \
+	   --enable-newlib-long-time_t \
+	   CC=$(CC) \
+	   CFLAGS='-O2 -DMALLOC_PROVIDED' \
+	   libc_cv_initfinit_array=no > $(NB)/configure.log 2>&1 || \
+	   { echo "configure failed -- last lines:"; tail -15 $(NB)/configure.log; exit 1; }
+	@echo "configure ok"
+	@grep -n 'Invalid configuration' $(NB)/configure.log && \
+	   { echo "configure rejected the host triplet"; exit 1; } || true
+	@ll=$$(grep -c '^#define _WANT_IO_LONG_LONG 1' $(NB)/newlib.h); \
+	 rl=$$(grep -c '^#define _RETARGETABLE_LOCKING 1' $(NB)/newlib.h); \
+	 echo "newlib.h: _WANT_IO_LONG_LONG $$ll, _RETARGETABLE_LOCKING $$rl ($$(stat -c%s $(NB)/newlib.h) b)"; \
+	 [ "$$ll" = 1 ] || { echo "long long IO is off -- Makefile.libc's check-newlib-h would refuse this tree"; exit 1; }; \
+	 [ "$$rl" = 1 ] || { echo "retargetable locking is off -- lib_a-lock.o would not be built"; exit 1; }
+	@grep -m2 -E '^(host|host_alias) *=' $(NB)/Makefile | sed 's/^/  /'
+
+# --------------------------------------------------------------------------
+#  build, with the checks that matter: it must be relocatable, and it must have
+#  been built by THIS compiler.  The ADDR32 count is a positive control -- a
+#  relocation scan that read nothing also reports HA=0 LO=0.
+# --------------------------------------------------------------------------
+build:
+	@[ -f $(NB)/Makefile ] || { echo "no $(NB)/Makefile -- run 'make -f Makefile.newlib configure' first"; exit 1; }
+	@cd $(NB) && PATH=$$PATH:$(TOOLDIR) $(MAKE) > $(NB)/make.log 2>&1 || \
+	   { echo "make failed -- error lines:"; grep -nE '(^|[^a-z])Error [0-9]|\*\*\*|: error:' $(NB)/make.log | head -8; exit 1; }
+	@e=$$(grep -cE '(^|[^a-z])Error [0-9]|\*\*\*|: error:' $(NB)/make.log); \
+	 w=$$(grep -ci warning $(NB)/make.log); \
+	 echo "make ok: $$e error lines, $$w warning lines (case-insensitive)"
+	@[ -f $(NB)/libc.a ] || { echo "no libc.a was produced"; exit 1; }
+	@$(READELF) -r $(NB)/libc.a > $(NB)/libc.rel || { echo "readelf -r failed -- refusing"; exit 1; }
+	@ha=$$(grep -c R_PPC_ADDR16_HA $(NB)/libc.rel); \
+	 lo=$$(grep -c R_PPC_ADDR16_LO $(NB)/libc.rel); \
+	 a32=$$(grep -c R_PPC_ADDR32 $(NB)/libc.rel); \
+	 mos=$$(strings $(NB)/libc.a | grep -c 'GCC/MorphOS'); \
+	 wos=$$(strings $(NB)/libc.a | grep -c 'GCC/WarpOS'); \
+	 echo "libc.a: $$(stat -c%s $(NB)/libc.a) b, $$($(AR) t $(NB)/libc.a | wc -l) members"; \
+	 echo "        HA=$$ha LO=$$lo (control ADDR32=$$a32), GCC/WarpOS $$wos, GCC/MorphOS $$mos"; \
+	 [ "$$a32" -gt 0 ] || { echo "ADDR32 is 0 too -- the reloc scan read nothing, refusing"; exit 1; }; \
+	 [ "$$ha" = 0 ] && [ "$$lo" = 0 ] || { echo "NOT RELOCATABLE -- refusing"; exit 1; }; \
+	 [ "$$mos" = 0 ] || { echo "$$mos objects carry GCC/MorphOS -- wrong compiler, refusing"; exit 1; }; \
+	 [ "$$wos" -gt 0 ] || { echo "no GCC/WarpOS .comment -- refusing"; exit 1; }
+	@echo "this tree is ready for Makefile.libc:  make -f Makefile.libc NB=$(NB)"
+
+show:
+	@echo "source tree : $(SRCTREE)"
+	@echo "build dir   : $(NB)"
+	@echo "compiler    : $(CC)"
+	@printf 'config.sub  : %s\n' "$$(sh $(SUB) ppc-warpos 2>&1)"
+	@printf 'libc.a      : %s\n' "$$(stat -c%s $(NB)/libc.a 2>/dev/null || echo absent)"
+
+clean:
+	@[ ! -e $(NB)/newlib/configure ] || \
+	  { echo "$(NB) looks like a SOURCE tree -- refusing"; exit 1; }
+	rm -rf $(NB)
