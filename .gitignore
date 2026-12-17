@@ -10,6 +10,7 @@ obj-startup/
 *.orig
 *.orig[0-9]
 *.bak
+*.bak-*
 *~
 
 # hardware test programs and one-off probes: kept LOCAL on purpose.
