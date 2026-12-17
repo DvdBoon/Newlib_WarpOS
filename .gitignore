@@ -3,6 +3,7 @@ libglosswos.a
 libcwos.a
 obj-libgloss/
 obj-libc/
+obj-startup/
 
 # the backup copies the install steps leave beside a file they replace
 *.pre-*

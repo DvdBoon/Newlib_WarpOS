@@ -1,0 +1,170 @@
+# ============================================================================
+#  Makefile.startup -- the three objects every WarpOS binary links, in order:
+#
+#      wosstart68k.o   hunk 0, 68k, entered by AmigaDOS; calls RunPPC
+#      startupwos.o    the PPC side: __start, the .init/.fini walk, exit
+#      end.o           the tail marker
+#
+#  TWO DIFFERENT COMPILERS.  wosstart68k.S is 68k and is built with
+#  m68k-amigaos-gcc from $(M68KBIN); the other two are PowerPC and are built
+#  with ppc-warpos-gcc from $(TOOLDIR).  Neither is on PATH by default in any
+#  shell -- see the toolchain-inventory note.  Both exist only under WSL.
+#
+#  WHY wosstart68k.S IS NOT ASSEMBLED WITH vasm ANY MORE.  It was, with
+#  `vasmm68k_mot -Fhunk -nosym`, from a source that lived outside every
+#  repository -- so hunk 0 of every binary came from a file nothing tracked.
+#  The GNU as port is byte-for-byte equivalent: verified 17 Dec 2026, the 416
+#  bytes of its startup section are identical to the vasm object's, and a
+#  linked executable is identical to one built with it, 58120 b both.
+#
+#  THE objcopy STEP IS NOT OPTIONAL.  gas's amiga target decides CODE vs DATA
+#  by section NAME: every spelling of `.section startup` comes out DATA and only
+#  `.text` gives CODE.  A DATA hunk 0 writes 0x3EA (HUNK_DATA) where the
+#  original writes 0x3E9 (HUNK_CODE) -- one byte, at offset 44 of the
+#  executable -- and HUNK_DATA will not work.  objcopy --set-section-flags puts
+#  it back to CODE, after which the executable is byte-identical.
+#
+#  The section must also stay NAMED "startup": ppc-warpos-ld's script has
+#  `.startup : { *(startup) }` ahead of `.text`, and that is what places this
+#  code at offset 0 of hunk 0.
+# ============================================================================
+
+REPO       := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+M68KBIN    ?= /home/dennis/amiga-gcc-install/bin
+TOOLDIR    ?= /gg/bin
+PREFIX     ?= /gg/ppc-warpos/lib
+OBJDIR     ?= obj-startup
+
+M68KCC     := $(M68KBIN)/m68k-amigaos-gcc
+M68KOBJCOPY:= $(M68KBIN)/m68k-amigaos-objcopy
+M68KOBJDUMP:= $(M68KBIN)/m68k-amigaos-objdump
+M68KNM     := $(M68KBIN)/m68k-amigaos-nm
+
+PPCCC      := $(TOOLDIR)/ppc-warpos-gcc
+PPCNM      := $(TOOLDIR)/ppc-warpos-nm
+PPCREADELF := $(TOOLDIR)/ppc-warpos-readelf
+
+# startupwos.c wants -mrelocatable spelled out: it is built by the driver, which
+# supplies the flag through DRIVER_SELF_SPECS, but keeping it explicit documents
+# the requirement and costs nothing.
+PPCFLAGS   := -O2 -mrelocatable
+
+OBJS       := $(OBJDIR)/wosstart68k.o $(OBJDIR)/startupwos.o $(OBJDIR)/end.o
+
+.PHONY: all check-tools verify install clean show
+
+all: check-tools $(OBJS)
+	@echo "built $$(ls -1 $(OBJDIR)/*.o | wc -l) of 3 startup objects in $(OBJDIR)"
+
+# --------------------------------------------------------------------------
+#  Both toolchains must be present.  Naming the path is not the same as the
+#  tool being there, so each is asked for its version.
+# --------------------------------------------------------------------------
+check-tools:
+	@[ -x $(M68KCC) ] || { echo "no $(M68KCC) -- the 68k toolchain is missing"; exit 1; }
+	@[ -x $(PPCCC) ]  || { echo "no $(PPCCC) -- the PPC toolchain is missing"; exit 1; }
+	@echo "68k: $$($(M68KCC) -dumpversion) at $(M68KBIN)"
+	@echo "PPC: $$($(PPCCC) -dumpversion) at $(TOOLDIR)"
+
+$(OBJDIR):
+	@mkdir -p $@
+
+# --------------------------------------------------------------------------
+#  hunk 0.  cpp + as through gcc, then the section flags.
+#  The constants in the source are #defines, NOT .set: gas emits a .set as a
+#  global absolute symbol that --strip-unneeded does not remove, so names like
+#  _LVOOpenLibrary would enter the link and could satisfy another object's
+#  undefined reference.  cpp substitution creates no symbol.
+# --------------------------------------------------------------------------
+$(OBJDIR)/wosstart68k.o: $(REPO)startup/wosstart68k.S | $(OBJDIR)
+	@$(M68KCC) -c -o $@ $<
+	@$(M68KOBJCOPY) --set-section-flags startup=contents,alloc,load,readonly,code $@
+	@$(M68KOBJCOPY) --remove-section=.text --strip-symbol=start $@
+	@flags=$$($(M68KOBJDUMP) -h $@ | grep -A1 ' startup ' | tail -1); \
+	 echo "wosstart68k.o: $$(stat -c%s $@) b, section flags:$$flags"; \
+	 case "$$flags" in *CODE*) ;; *) echo "  startup is not a CODE section -- HUNK_DATA will not work, refusing"; exit 1;; esac
+	@a=$$($(M68KNM) $@ | grep -c ' A '); \
+	 echo "wosstart68k.o: $$a absolute symbols (must be 0)"; \
+	 [ "$$a" = 0 ] || { echo "  a .set leaked a global absolute symbol -- refusing"; exit 1; }
+	@$(M68KNM) $@ | grep -q ' T __ppc_stacksize$$' || \
+	   { echo "  __ppc_stacksize is not a text symbol -- refusing"; exit 1; }
+
+# --------------------------------------------------------------------------
+#  the PPC side
+# --------------------------------------------------------------------------
+$(OBJDIR)/startupwos.o: $(REPO)startup/startupwos.c | $(OBJDIR)
+	@$(PPCCC) $(PPCFLAGS) -c -o $@ $<
+	@echo "startupwos.o:  $$(stat -c%s $@) b"
+	@$(PPCREADELF) -r $@ > $@.rel || { echo "  readelf -r failed -- refusing"; exit 1; }
+	@ha=$$(grep -c R_PPC_ADDR16_HA $@.rel); lo=$$(grep -c R_PPC_ADDR16_LO $@.rel); \
+	 a32=$$(grep -c R_PPC_ADDR32 $@.rel); \
+	 echo "               HA=$$ha LO=$$lo (control ADDR32=$$a32)"; \
+	 [ "$$a32" -gt 0 ] || { echo "  ADDR32 is 0 too -- the scan read nothing, refusing"; exit 1; }; \
+	 [ "$$ha" = 0 ] && [ "$$lo" = 0 ] || { echo "  NOT RELOCATABLE -- refusing"; exit 1; }
+
+$(OBJDIR)/end.o: $(REPO)startup/end.S | $(OBJDIR)
+	@$(PPCCC) $(PPCFLAGS) -c -o $@ $<
+	@echo "end.o:         $$(stat -c%s $@) b"
+
+# --------------------------------------------------------------------------
+#  verify: each object against the one installed in $(PREFIX).
+#  wosstart68k.o is compared by its SECTION BYTES and symbol table, not as a
+#  whole file: vasm and gas lay the hunk container out differently (the
+#  section starts at file offset 0x30 in one and 0x28 in the other), so the
+#  files differ while the content does not.  Measured 17 Dec 2026: 416
+#  section bytes identical, the same three symbols at the same addresses, and
+#  a linked executable byte-identical at 58120 b.  The two
+#  PPC objects may differ in a gcc static-local serial without differing in any
+#  section's bytes (see libgcc-warpos-rebuild-state, "THE SERIAL IS COSMETIC").
+# --------------------------------------------------------------------------
+verify: all
+	@for o in startupwos.o end.o; do \
+	   new=$(OBJDIR)/$$o; inst=$(PREFIX)/$$o; \
+	   if [ ! -f "$$inst" ]; then echo "  $$o: NOT INSTALLED, nothing to compare"; continue; fi; \
+	   if cmp -s "$$new" "$$inst"; then \
+	     echo "  $$o: BYTE-IDENTICAL to the installed one ($$(stat -c%s $$new) b)"; \
+	   else \
+	     echo "  $$o: differs -- built $$(stat -c%s $$new) b, installed $$(stat -c%s $$inst) b, $$(cmp -l $$new $$inst | wc -l) bytes"; \
+	   fi; \
+	 done
+	@new=$(OBJDIR)/wosstart68k.o; inst=$(PREFIX)/wosstart68k.o; \
+	 if [ ! -f "$$inst" ]; then echo "  wosstart68k.o: NOT INSTALLED"; else \
+	   t=$$(mktemp -d); \
+	   $(M68KOBJCOPY) -O binary -j startup "$$new"  $$t/new.bin; \
+	   $(M68KOBJCOPY) -O binary -j startup "$$inst" $$t/inst.bin; \
+	   if cmp -s $$t/new.bin $$t/inst.bin; then \
+	     echo "  wosstart68k.o: startup section BYTE-IDENTICAL ($$(stat -c%s $$t/new.bin) b)"; \
+	   else \
+	     echo "  wosstart68k.o: startup section DIFFERS -- $$(cmp -l $$t/new.bin $$t/inst.bin | wc -l) bytes"; exit 1; \
+	   fi; \
+	   a=$$($(M68KNM) "$$new" | sort); b=$$($(M68KNM) "$$inst" | sort); \
+	   if [ "$$a" = "$$b" ]; then echo "  wosstart68k.o: symbol tables identical"; \
+	   else echo "  wosstart68k.o: SYMBOL TABLES DIFFER"; echo "$$a" | sed 's/^/      new  /'; echo "$$b" | sed 's/^/      inst /'; exit 1; fi; \
+	   rm -rf $$t; \
+	 fi
+
+install: all
+	@stamp=$$(date +%Y%m%d-%H%M%S); \
+	 for o in wosstart68k.o startupwos.o end.o; do \
+	   new=$(OBJDIR)/$$o; dst=$(PREFIX)/$$o; \
+	   if [ -f "$$dst" ]; then \
+	     cp -p "$$dst" "$$dst.pre-$$stamp"; \
+	     cmp -s "$$dst" "$$dst.pre-$$stamp" || { echo "  $$o: backup differs -- refusing"; exit 1; }; \
+	     echo "  $$o: backed up to $$dst.pre-$$stamp"; \
+	   fi; \
+	   cp "$$new" "$$dst" || exit 1; \
+	   echo "  $$o: installed $$(stat -c%s $$dst) b"; \
+	 done
+
+show:
+	@echo "68k toolchain : $(M68KBIN)"
+	@echo "PPC toolchain : $(TOOLDIR)"
+	@echo "install prefix: $(PREFIX)"
+	@for o in wosstart68k.o startupwos.o end.o; do \
+	   printf '  %-16s built %8s   installed %8s\n' "$$o" \
+	     "$$(stat -c%s $(OBJDIR)/$$o 2>/dev/null || echo absent)" \
+	     "$$(stat -c%s $(PREFIX)/$$o 2>/dev/null || echo absent)"; \
+	 done
+
+clean:
+	rm -rf $(OBJDIR)
