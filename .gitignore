@@ -220,3 +220,18 @@ scripts/zerobuild.sh
 #   says zlib went in with both headers.
 scripts/jpegbuild2.sh
 scripts/zinstall.sh
+
+# --- superseded by Makefile.startup, untracked 17 Dec 2026 ---
+# apply_entry_fix.sh was the one-off that pointed hunk 0 at _start instead of
+# __start: step 1 sed'd startup/startupwos.c, step 2 sed'd the 68k stub, step 3
+# reassembled it with vasm.  Both edits are long since applied and the stub edit
+# now lives IN startup/wosstart68k.S (xref __start -> _start, and the matching
+# move.l #_start,PP_CODE).
+#
+# It is the ONLY tracked script that invokes vasm or writes wosstart68k.o --
+# measured, 1 of 101; every other wosstart68k.o mention in scripts/ is a
+# link-time input, not a rebuild.  Running it today would rebuild hunk 0 from
+# /mnt/d/tmp/wosstart/wosstart68k.s, a source outside this repository, and
+# overwrite what Makefile.startup produces -- and its step 1 would sed the
+# TRACKED startupwos.c a second time.
+scripts/apply_entry_fix.sh
