@@ -1,8 +1,8 @@
 #!/bin/sh
 export PATH=/gg/bin:$PATH
 BU=/home/dennis/bu-ppc-install/bin
-NM=$BU/ppc-amigaos-nm
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+NM=$BU/ppc-warpos-nm
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 A=/mnt/d/tmp/wos-libs/libmikmod/gz/libmikmod-3.3.17
 G=/gg/ppc-warpos
 L=$G/newlib/lib
@@ -21,15 +21,15 @@ done
 echo
 echo "############ 2. strip + install the archive ############"
 cp $NEW $W/new.a
-ppc-morphos-strip --strip-debug $W/new.a 2> $W/strip.err
-ppc-morphos-ranlib $W/new.a
+ppc-warpos-strip --strip-debug $W/new.a 2> $W/strip.err
+ppc-warpos-ranlib $W/new.a
 [ -s $W/strip.err ] && sed 's/^/    strip: /' $W/strip.err
 cp $W/new.a $L/libmikmod.a
 printf "  libmikmod.a %s -> %s b / %s members  HA %s LO %s  debug %s\n" \
-  "393814" "$(stat -c%s $L/libmikmod.a)" "$($BU/ppc-amigaos-ar t $L/libmikmod.a | wc -l)" \
-  "$($BU/ppc-amigaos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$($BU/ppc-amigaos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
-  "$($BU/ppc-amigaos-objdump -h $L/libmikmod.a 2>/dev/null | grep -cE '\.(stab|debug)')"
+  "393814" "$(stat -c%s $L/libmikmod.a)" "$($BU/ppc-warpos-ar t $L/libmikmod.a | wc -l)" \
+  "$($BU/ppc-warpos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$($BU/ppc-warpos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+  "$($BU/ppc-warpos-objdump -h $L/libmikmod.a 2>/dev/null | grep -cE '\.(stab|debug)')"
 
 echo
 echo "############ 3. install mikmod.h ############"
@@ -50,15 +50,15 @@ printf "  gained total: %s\n" "$(comm -13 $W/s_i $W/s_n | wc -l)"
 
 echo
 echo "############ 5. strip proof A: every member, section by section ############"
-( cd $W/a_i && $BU/ppc-amigaos-ar x $NEW )
-( cd $W/a_n && $BU/ppc-amigaos-ar x $L/libmikmod.a )
+( cd $W/a_i && $BU/ppc-warpos-ar x $NEW )
+( cd $W/a_n && $BU/ppc-warpos-ar x $L/libmikmod.a )
 d=0; sec=0; miss=0
 for f in $W/a_i/*.o; do
   m=$(basename $f)
   [ -f "$W/a_n/$m" ] || { miss=$((miss+1)); echo "    MISSING $m"; continue; }
   for s in .text .data .rodata .rodata.str1.4 .bss .sdata .sbss; do
-    ppc-morphos-objcopy -O binary --only-section=$s "$f" $W/i.bin 2>/dev/null
-    ppc-morphos-objcopy -O binary --only-section=$s "$W/a_n/$m" $W/n.bin 2>/dev/null
+    ppc-warpos-objcopy -O binary --only-section=$s "$f" $W/i.bin 2>/dev/null
+    ppc-warpos-objcopy -O binary --only-section=$s "$W/a_n/$m" $W/n.bin 2>/dev/null
     if [ -s $W/i.bin ] || [ -s $W/n.bin ]; then
       sec=$((sec+1)); cmp -s $W/i.bin $W/n.bin || { d=$((d+1)); echo "    differs: $m $s"; }
     fi
@@ -69,7 +69,7 @@ printf "  members %s   sections %s   mismatches %s   missing %s\n" \
 
 echo
 echo "############ 6. strip proof B: rebuild splay_best from /gg alone ############"
-CC="ppc-morphos-gcc --specs=warpup"
+CC="ppc-warpos-gcc"
 CF="-O2 -mrelocatable -DHAVE_CONFIG_H -I. -I$G/include -I$G/os-includeppc"
 cd $W || exit 1
 cp /mnt/d/tmp/packpragma/config.h .

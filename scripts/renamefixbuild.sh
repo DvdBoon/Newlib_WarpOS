@@ -7,7 +7,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-amigaos-ld
+LD=$BU/ppc-warpos-ld
 R=/mnt/d/tmp/Newlib_WarpOS-git
 T=$R/tests
 STAGE=/mnt/d/tmp/renamefix-lib
@@ -33,16 +33,16 @@ echo "  (a non-zero exit here is BY DESIGN: verify demands zero diffs)"
 echo
 echo "=== 4. archive index guard on the built archive ==="
 I=/mnt/d/tmp/renamefix-idx; rm -rf $I; mkdir -p $I
-( cd $I && $BU/ppc-amigaos-ar x "$R/libglosswos.a" )
+( cd $I && $BU/ppc-warpos-ar x "$R/libglosswos.a" )
 bad=0
 for f in $I/*; do
-  $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
+  $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
     bad=$((bad+1)); echo "  NON-ELF $(basename $f)"; }
 done
-printf "  members %s, non-ELF %s\n" "$($BU/ppc-amigaos-ar t $R/libglosswos.a | wc -l)" "$bad"
+printf "  members %s, non-ELF %s\n" "$($BU/ppc-warpos-ar t $R/libglosswos.a | wc -l)" "$bad"
 printf "  index has 'T rename': %s   'T open': %s\n" \
-  "$($BU/ppc-amigaos-nm --defined-only $R/libglosswos.a 2>/dev/null | grep -cw 'T rename')" \
-  "$($BU/ppc-amigaos-nm --defined-only $R/libglosswos.a 2>/dev/null | grep -cw 'T open')"
+  "$($BU/ppc-warpos-nm --defined-only $R/libglosswos.a 2>/dev/null | grep -cw 'T rename')" \
+  "$($BU/ppc-warpos-nm --defined-only $R/libglosswos.a 2>/dev/null | grep -cw 'T open')"
 [ "$bad" = 0 ] || { echo "  STOP"; exit 1; }
 
 echo
@@ -57,7 +57,7 @@ LIBS="-L$STAGE -L$B -L/gg/ppc-warpos/newlib/lib -L/gg/ppc-warpos/lib"
 
 echo
 echo "=== 6. compile renametest.c ==="
-if ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -Wall -Wextra \
+if ppc-warpos-gcc -O2 -mrelocatable -Wall -Wextra \
      -DLIBGLOSS_SIZE="\"$SZ bytes\"" -c "$T/renametest.c" -o renametest.o 2>rt.err; then
   printf "  renametest.o %s b, warnings %s\n" "$(stat -c%s renametest.o)" "$(grep -ci warning rt.err)"
   grep -i warning rt.err | head -10 | sed 's/^/      /'

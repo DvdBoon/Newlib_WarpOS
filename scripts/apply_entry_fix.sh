@@ -5,7 +5,7 @@ V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
 NB=/mnt/d/tmp/newlib-rel-build
 LB=/mnt/d/tmp/libgloss-rel-build
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 VASM=/home/dennis/amiga-gcc/build-Linux-m68k-amigaos/vasm/vasmm68k_mot
 
 echo "##### 1. make _start global in startupwos.c #####"
@@ -29,13 +29,13 @@ ls -la $V/wosstart68k.o
 
 echo
 echo "##### 4. recompile the startup #####"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable \
+ppc-warpos-gcc -O2 -mrelocatable \
   -c $G/startup/startupwos.c -o $O/startupwos.o 2>&1 | grep -vE "noreturn" | head -4
 printf "HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 echo "--- is _start global now? ---"
-ppc-morphos-nm $O/startupwos.o 2>/dev/null | grep -E " [Tt] _start$"
+ppc-warpos-nm $O/startupwos.o 2>/dev/null | grep -E " [Tt] _start$"
 
 echo
 echo "##### 5. relink #####"

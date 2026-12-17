@@ -6,7 +6,7 @@ GT=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 SPEC="-L$NL -L$L"
 CXXLIBS="-lstdc++ -lsupc++ -lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
 
@@ -17,23 +17,23 @@ grep -n -B2 -A2 "__EH_FRAME_BEGIN__\[\] __attribute__\|__register_frame_info && 
 
 echo
 echo "##### 2. rebuild the startup #####"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable \
+ppc-warpos-gcc -O2 -mrelocatable \
   -c $G/startup/startupwos.c -o $O/startupwos.o 2>$O/su_w.err
 echo "  compile exit: $?"
 grep -vE "^$|noreturn|^ |\^|\|" $O/su_w.err | head -5 | sed 's/^/    /'
 printf "  startupwos.o: %s bytes  HA=%s LO=%s\n" "$(stat -c%s $O/startupwos.o)" \
-  "$(ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 echo "  --- both symbols should now be weak (w), not undefined (U) ---"
-ppc-morphos-nm $O/startupwos.o 2>/dev/null | grep -iE "EH_FRAME|register_frame" | sed 's/^/    /'
+ppc-warpos-nm $O/startupwos.o 2>/dev/null | grep -iE "EH_FRAME|register_frame" | sed 's/^/    /'
 
 echo
 echo "##### 3. the link that failed before: installed ld + new startup #####"
 cat > /tmp/tiny.c <<'EOF'
 int main (void) { return 0; }
 EOF
-ppc-morphos-gcc --specs=warpup -O2 -c /tmp/tiny.c -o /tmp/tiny.o 2>/dev/null
-ILD=$(ppc-morphos-gcc --specs=warpup -print-prog-name=ld)
+ppc-warpos-gcc -O2 -c /tmp/tiny.c -o /tmp/tiny.o 2>/dev/null
+ILD=$(ppc-warpos-gcc -print-prog-name=ld)
 $ILD -o /tmp/t_w.exe $O/startupwos.o /tmp/tiny.o \
    -L$NL -L$L -lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos $L/end.o \
    > /tmp/tw.out 2> /tmp/tw.trace

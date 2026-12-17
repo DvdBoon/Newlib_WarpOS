@@ -3,18 +3,18 @@ export PATH=/gg/bin:$PATH
 D=/mnt/d/tmp/wos-libs/sdlbuild
 B=/mnt/d/tmp/wos-libs/sdltest
 G=/gg/ppc-warpos
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 cd $D || exit 1
 echo "=== 1. re-archive with the underscore-free hunk objects ==="
 rm -f libSDL.a
 OBJS=""
 while read -r src; do OBJS="$OBJS $(basename "$src" .c).o"; done < ppc56.txt
-ppc-morphos-ar rc libSDL.a $OBJS SDL_amigaevents_68k.o SDL_cgxwm_68k.o SDL_wait_68k.o 2>/dev/null
-ppc-morphos-ranlib libSDL.a 2>/dev/null
+ppc-warpos-ar rc libSDL.a $OBJS SDL_amigaevents_68k.o SDL_cgxwm_68k.o SDL_wait_68k.o 2>/dev/null
+ppc-warpos-ranlib libSDL.a 2>/dev/null
 printf "  libSDL.a %s b, %s members   HA %s LO %s\n" "$(stat -c%s libSDL.a)" \
-  "$(ppc-morphos-ar t libSDL.a | wc -l)" \
-  "$(ppc-morphos-readelf -r libSDL.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libSDL.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-ar t libSDL.a | wc -l)" \
+  "$(ppc-warpos-readelf -r libSDL.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libSDL.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 cd $B || exit 1
 H="-b amiga $D/SDL_amigaevents_68k.o $D/SDL_cgxwm_68k.o $D/SDL_wait_68k.o -b default"

@@ -37,24 +37,24 @@ echo
 echo "##### 4. the archives as built, and as installed #####"
 for a in libFLAC libFLAC++; do
   printf "  %-12s built %8s b / %2s members   installed %8s b / %2s members\n" "$a" \
-    "$(stat -c%s $W/$a.a 2>/dev/null)" "$(ppc-morphos-ar t $W/$a.a 2>/dev/null | wc -l)" \
-    "$(stat -c%s $NL/$a.a 2>/dev/null)" "$(ppc-morphos-ar t $NL/$a.a 2>/dev/null | wc -l)"
+    "$(stat -c%s $W/$a.a 2>/dev/null)" "$(ppc-warpos-ar t $W/$a.a 2>/dev/null | wc -l)" \
+    "$(stat -c%s $NL/$a.a 2>/dev/null)" "$(ppc-warpos-ar t $NL/$a.a 2>/dev/null | wc -l)"
 done
 
 echo
 echo "##### 5. who under /gg references FLAC, and which symbols #####"
 for p in $NL/*.a; do
-  n=$(ppc-morphos-nm "$p" 2>/dev/null | awk '$1=="U" && $2 ~ /^FLAC/{print $2}' | sort -u | wc -l)
+  n=$(ppc-warpos-nm "$p" 2>/dev/null | awk '$1=="U" && $2 ~ /^FLAC/{print $2}' | sort -u | wc -l)
   [ "$n" = "0" ] || printf "  %-24s %s undefined FLAC symbols\n" "$(basename $p)" "$n"
 done
 echo "  the symbols libSDL_mixer wants:"
-ppc-morphos-nm $NL/libSDL_mixer.a 2>/dev/null | awk '$1=="U" && $2 ~ /^FLAC/{print $2}' | sort -u | sed 's/^/      /'
+ppc-warpos-nm $NL/libSDL_mixer.a 2>/dev/null | awk '$1=="U" && $2 ~ /^FLAC/{print $2}' | sort -u | sed 's/^/      /'
 
 echo
 echo "##### 6. does the newly built libFLAC.a define all of them? #####"
-ppc-morphos-nm $W/libFLAC.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/new.names
+ppc-warpos-nm $W/libFLAC.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/new.names
 n=0; miss=0
-for s in $(ppc-morphos-nm $NL/libSDL_mixer.a 2>/dev/null | awk '$1=="U" && $2 ~ /^FLAC/{print $2}' | sort -u); do
+for s in $(ppc-warpos-nm $NL/libSDL_mixer.a 2>/dev/null | awk '$1=="U" && $2 ~ /^FLAC/{print $2}' | sort -u); do
   n=$((n+1)); grep -qx "$s" $K/new.names || { printf "      MISSING %s\n" "$s"; miss=$((miss+1)); }
 done
 printf "  needs %s, absent from the new build %s\n" "$n" "$miss"

@@ -6,22 +6,22 @@ S=/mnt/d/tmp/WarpOS_Ports/pthreads
 G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 0. is there a strip for this target? #####"
-printf "  ppc-morphos-strip:  %s\n" "$(command -v ppc-morphos-strip || echo MISSING)"
-printf "  ppc-morphos-ranlib: %s\n" "$(command -v ppc-morphos-ranlib || echo MISSING)"
+printf "  ppc-warpos-strip:  %s\n" "$(command -v ppc-warpos-strip || echo MISSING)"
+printf "  ppc-warpos-ranlib: %s\n" "$(command -v ppc-warpos-ranlib || echo MISSING)"
 
 echo
 echo "##### 1. what is in the installed libpthread.a right now #####"
 printf "  size: %s bytes\n" "$(stat -c%s $NL/libpthread.a)"
 echo "  --- sections present across all members ---"
-ppc-morphos-objdump -h $NL/libpthread.a 2>/dev/null \
+ppc-warpos-objdump -h $NL/libpthread.a 2>/dev/null \
   | awk '$2 ~ /^\./ {print $2}' | sort | uniq -c | sort -rn | sed 's/^/    /'
 echo "  --- of those, debug/stab/comment ---"
-ppc-morphos-objdump -h $NL/libpthread.a 2>/dev/null \
+ppc-warpos-objdump -h $NL/libpthread.a 2>/dev/null \
   | awk '$2 ~ /^\.(debug|stab|comment|line)/ {print $2}' | sort | uniq -c | sed 's/^/    /'
-ppc-morphos-nm $NL/libpthread.a > /tmp/sb.nm 2>/dev/null
+ppc-warpos-nm $NL/libpthread.a > /tmp/sb.nm 2>/dev/null
 printf "  symbol lines: %s\n" "$(wc -l < /tmp/sb.nm)"
 printf "    global T: %s   global D/B/R: %s   local t/d/b/r/s: %s   other: %s\n" \
   "$(awk '$2=="T"' /tmp/sb.nm | wc -l)" \
@@ -35,10 +35,10 @@ echo
 echo "##### 2. try both strip levels on COPIES, nothing installed yet #####"
 for mode in strip-debug strip-unneeded; do
   cp $NL/libpthread.a /tmp/pt_$mode.a
-  ppc-morphos-strip --$mode /tmp/pt_$mode.a 2>/tmp/st_$mode.err
+  ppc-warpos-strip --$mode /tmp/pt_$mode.a 2>/tmp/st_$mode.err
   rc=$?
-  ppc-morphos-ranlib /tmp/pt_$mode.a 2>>/tmp/st_$mode.err
-  ppc-morphos-nm /tmp/pt_$mode.a > /tmp/sa_$mode.nm 2>/dev/null
+  ppc-warpos-ranlib /tmp/pt_$mode.a 2>>/tmp/st_$mode.err
+  ppc-warpos-nm /tmp/pt_$mode.a > /tmp/sa_$mode.nm 2>/dev/null
   awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"{print $2" "$3}' /tmp/sa_$mode.nm | sort -u > /tmp/sa_$mode.glob
   printf "  --%-15s rc=%s  size=%-7s symlines=%-5s globals=%-4s lost=%s gained=%s\n" \
     "$mode" "$rc" "$(stat -c%s /tmp/pt_$mode.a)" "$(wc -l < /tmp/sa_$mode.nm)" \
@@ -49,7 +49,7 @@ for mode in strip-debug strip-unneeded; do
     echo "    stderr:"; sed 's/^/      /' /tmp/st_$mode.err | head -5
   fi
   echo "    sections left:"
-  ppc-morphos-objdump -h /tmp/pt_$mode.a 2>/dev/null \
+  ppc-warpos-objdump -h /tmp/pt_$mode.a 2>/dev/null \
     | awk '$2 ~ /^\./ {print $2}' | sort -u | tr '\n' ' ' | sed 's/^/      /'
   echo
   echo "    globals lost (should be none):"
@@ -71,15 +71,15 @@ if [ -n "$CHOICE" ]; then
     "$(stat -c%s $NL/libpthread.a)" "$(stat -c%s /tmp/sb.nm > /dev/null; stat -c%s /tmp/pt_strip-debug.a)" \
     "$(stat -c%s $NL/libpthread.a.pre-fix)"
   printf "  HA=%s LO=%s\n" \
-    "$(ppc-morphos-readelf -r $NL/libpthread.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-    "$(ppc-morphos-readelf -r $NL/libpthread.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+    "$(ppc-warpos-readelf -r $NL/libpthread.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+    "$(ppc-warpos-readelf -r $NL/libpthread.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 fi
 ls -l $NL/libpthread.a* | awk '{printf "    %-58s %s\n", $9, $5}'
 
 echo
 echo "##### 4. does the shipped archive carry debug the stripped one does not? #####"
 printf "  shipped .pre-fix sections: "
-ppc-morphos-objdump -h $NL/libpthread.a.pre-fix 2>/dev/null \
+ppc-warpos-objdump -h $NL/libpthread.a.pre-fix 2>/dev/null \
   | awk '$2 ~ /^\./ {print $2}' | sort -u | tr '\n' ' '
 echo
 
@@ -87,7 +87,7 @@ echo
 echo "##### 5. relink the test: restored sched.h + installed stripped library #####"
 printf "  sched.h in use: %s bytes   pthread.h: %s bytes\n" \
   "$(stat -c%s $INC/sched.h)" "$(stat -c%s $INC/pthread.h)"
-ppc-morphos-gcc --specs=warpup -O2 -D_POSIX_THREADS -c $G/pthtest.c -o /tmp/pt_s.o 2>/tmp/pt_s.log
+ppc-warpos-gcc -O2 -D_POSIX_THREADS -c $G/pthtest.c -o /tmp/pt_s.o 2>/tmp/pt_s.log
 cc_rc=$?
 printf "  compile exit: %s   errors: %s\n" "$cc_rc" "$(grep -c 'error:' /tmp/pt_s.log)"
 grep "error:" /tmp/pt_s.log | head -3 | sed 's/^/    /'

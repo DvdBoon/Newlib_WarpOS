@@ -1,6 +1,6 @@
 #!/bin/sh
-# Build seltest against the PATCHED libglosswos.a, linking with ppc-amigaos-ld.
-# NEVER ppc-morphos-gcc for the link: its warpup spec runs elf2exe3 AND emits
+# Build seltest against the PATCHED libglosswos.a, linking with ppc-warpos-ld.
+# NEVER ppc-warpos-gcc for the link: its warpup spec runs elf2exe3 AND emits
 # its own -L/gg/ppc-warpos/newlib/lib before %{L*}, so -L$P is silently ignored
 # and the binary links the INSTALLED archive.
 export PATH=/gg/bin:$PATH
@@ -10,7 +10,7 @@ B=/mnt/d/tmp/libgloss-ll-build
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 K=/mnt/d/tmp/selnullfix
 P=$K/patchlib
 T=/mnt/d/tmp/gcctest
@@ -21,7 +21,7 @@ cd $B || exit 1
 INC="-I. -I$S/libgloss -I$NB/targ-include -I$S/newlib/libc/include"
 
 echo "##### compile the probe #####"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -Wall -Wextra $INC \
+ppc-warpos-gcc -O2 -mrelocatable -Wall -Wextra $INC \
   -c $T/seltest.c -o $K/seltest.o > $K/c.log 2>&1
 printf "  exit %s  %s b  errors %s  warnings %s\n" "$?" \
   "$([ -f $K/seltest.o ] && stat -c%s $K/seltest.o || echo NONE)" \
@@ -30,7 +30,7 @@ grep -E 'error:|warning:' $K/c.log | head -8 | sed 's/^/    /'
 [ -f $K/seltest.o ] || exit 1
 
 echo
-echo "##### link with ppc-amigaos-ld, patched -L FIRST #####"
+echo "##### link with ppc-warpos-ld, patched -L FIRST #####"
 $LD -s -o $K/seltest.exe $V/wosstart68k.o $L/startupwos.o $K/seltest.o \
    -L$P -L$NL -L$L -lgccwos -lglosswos -lcwos -lglosswos -lgccwos $L/end.o \
    -y select -y usleep > $K/l.out 2> $K/l.err

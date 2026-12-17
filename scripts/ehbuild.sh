@@ -6,7 +6,7 @@ O=/mnt/d/tmp/hellotest
 L=/gg/ppc-warpos/lib
 
 echo "##### 0. are __register_frame_info and _Unwind_Find_FDE the same member? #####"
-ppc-morphos-nm -A $L/libgccwos.a 2>/dev/null \
+ppc-warpos-nm -A $L/libgccwos.a 2>/dev/null \
   | grep -E "T (__register_frame_info|_Unwind_Find_FDE)$" | sed 's/^/  /'
 
 echo
@@ -32,13 +32,13 @@ grep "error:" /tmp/el.log | head -3 | sed 's/^/    /'
 
 echo
 echo "##### 5. rebuild startupwos.o #####"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable \
+ppc-warpos-gcc -O2 -mrelocatable \
   -c $G/startup/startupwos.c -o $O/startupwos.o 2>$O/su_eh.err
 echo "  compile exit: $?"
 grep -vE "^$" $O/su_eh.err | head -6 | sed 's/^/    /'
 printf "  startupwos.o: %s bytes   HA=%s LO=%s\n" \
   "$(stat -c%s $O/startupwos.o 2>/dev/null)" \
-  "$(ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 echo "  --- does it now reference the registry? ---"
-ppc-morphos-nm $O/startupwos.o 2>/dev/null | grep -i "register_frame\|EH_FRAME" | sed 's/^/    /'
+ppc-warpos-nm $O/startupwos.o 2>/dev/null | grep -i "register_frame\|EH_FRAME" | sed 's/^/    /'

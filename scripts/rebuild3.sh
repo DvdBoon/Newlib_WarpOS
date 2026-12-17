@@ -6,7 +6,7 @@ G=/mnt/d/tmp/gcctest
 H=/mnt/d/tmp/hellotest
 V=/mnt/d/tmp/wosstart
 D=/mnt/d/Downloads
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 W=/mnt/d/tmp/rebuild3
 rm -rf $W; mkdir -p $W
 
@@ -25,19 +25,19 @@ for c in /home/dennis/mos2wos/hello.c /mnt/d/tmp/plttest/hello.c /mnt/d/tmp/relo
 done
 echo "  using $HC"
 [ -n "$HC" ] || exit 1
-which ppc-morphos-g++ > /dev/null && echo "  ppc-morphos-g++ present" || echo "  NO ppc-morphos-g++"
+which ppc-warpos-g++ > /dev/null && echo "  ppc-warpos-g++ present" || echo "  NO ppc-warpos-g++"
 
 echo
 echo "##### 2. recompile all three from source #####"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -c $HC -o $W/hello.o 2> $W/hello.clog
+ppc-warpos-gcc -O2 -mrelocatable -c $HC -o $W/hello.o 2> $W/hello.clog
 printf "  %-10s exit %s  %6s b  errors %s  warnings %s\n" hello "$?" \
   "$([ -f $W/hello.o ] && stat -c%s $W/hello.o || echo NONE)" \
   "$(grep -c 'error:' $W/hello.clog)" "$(grep -c 'warning:' $W/hello.clog)"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -c $G/needgcc.c -o $W/needgcc.o 2> $W/needgcc.clog
+ppc-warpos-gcc -O2 -mrelocatable -c $G/needgcc.c -o $W/needgcc.o 2> $W/needgcc.clog
 printf "  %-10s exit %s  %6s b  errors %s  warnings %s\n" needgcc "$?" \
   "$([ -f $W/needgcc.o ] && stat -c%s $W/needgcc.o || echo NONE)" \
   "$(grep -c 'error:' $W/needgcc.clog)" "$(grep -c 'warning:' $W/needgcc.clog)"
-ppc-morphos-g++ --specs=warpup -O2 -mrelocatable -std=gnu++17 -c $G/throwtest.cpp -o $W/throwtest.o 2> $W/throwtest.clog
+ppc-warpos-g++ -O2 -mrelocatable -std=gnu++17 -c $G/throwtest.cpp -o $W/throwtest.o 2> $W/throwtest.clog
 printf "  %-10s exit %s  %6s b  errors %s  warnings %s\n" throwtest "$?" \
   "$([ -f $W/throwtest.o ] && stat -c%s $W/throwtest.o || echo NONE)" \
   "$(grep -c 'error:' $W/throwtest.clog)" "$(grep -c 'warning:' $W/throwtest.clog)"

@@ -22,7 +22,7 @@ G=/gg/ppc-warpos
 rm -rf $B; mkdir -p $B
 cd $B || exit 1
 
-CC="ppc-morphos-gcc --specs=warpup"
+CC="ppc-warpos-gcc"
 CFLAGS="-O2 -mrelocatable -DFT2_BUILD_LIBRARY -Icfg -I$S/include"
 
 echo "=== 1. ftmodule.h: take 2.15.0's, minus hvf ==="
@@ -68,8 +68,8 @@ printf "  total warnings: %s\n" "$(cat *.log 2>/dev/null | grep -c 'warning:')"
 [ "$FAIL" -gt 0 ] && exit 1
 
 # ASSERT on the objects: the only evidence that the hvf exclusion took effect.
-HVF=$(ppc-morphos-nm *.o 2>/dev/null | grep -ci hvf)
-WHICH=$(ppc-morphos-gcc --specs=warpup $CFLAGS -I$S/src/base -H -E $S/src/base/ftinit.c \
+HVF=$(ppc-warpos-nm *.o 2>/dev/null | grep -ci hvf)
+WHICH=$(ppc-warpos-gcc $CFLAGS -I$S/src/base -H -E $S/src/base/ftinit.c \
         -o /dev/null 2>&1 | grep -m1 'ftmodule.h')
 printf "  ftmodule.h actually read:%s\n" "${WHICH#*.}"
 printf "  objects referencing hvf: %s (must be 0)\n" "$HVF"
@@ -80,14 +80,14 @@ fi
 
 echo
 echo "=== 4. THE THREE NUMBERS ==="
-ppc-morphos-ar rc libfreetype.a *.o && ppc-morphos-ranlib libfreetype.a
+ppc-warpos-ar rc libfreetype.a *.o && ppc-warpos-ranlib libfreetype.a
 printf "  archive %s b, %s members (installed: 891120 b, 40)\n" \
-  "$(stat -c%s libfreetype.a)" "$(ppc-morphos-ar t libfreetype.a | wc -l)"
+  "$(stat -c%s libfreetype.a)" "$(ppc-warpos-ar t libfreetype.a | wc -l)"
 printf "  ADDR16_HA %s   ADDR16_LO %s   (installed 571 / 579)\n" \
-  "$(ppc-morphos-readelf -r libfreetype.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libfreetype.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
-ppc-morphos-nm libfreetype.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > new.T
-ppc-morphos-nm $G/newlib/lib/libfreetype.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > old.T
+  "$(ppc-warpos-readelf -r libfreetype.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libfreetype.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+ppc-warpos-nm libfreetype.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > new.T
+ppc-warpos-nm $G/newlib/lib/libfreetype.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > old.T
 printf "  T symbols %s (installed %s)\n" "$(wc -l < new.T)" "$(wc -l < old.T)"
 printf "  LOST from the installed set: %s\n" "$(comm -23 old.T new.T | wc -l)"
 comm -23 old.T new.T | sed 's/^/      /'
@@ -95,8 +95,8 @@ printf "  gained: %s\n" "$(comm -13 old.T new.T | wc -l)"
 
 echo
 echo "=== 5. and the R class symbols, where the two LCD losses live ==="
-ppc-morphos-nm libfreetype.a 2>/dev/null | awk '$2=="R"{print $3}' | sort -u > new.R
-ppc-morphos-nm $G/newlib/lib/libfreetype.a 2>/dev/null | awk '$2=="R"{print $3}' | sort -u > old.R
+ppc-warpos-nm libfreetype.a 2>/dev/null | awk '$2=="R"{print $3}' | sort -u > new.R
+ppc-warpos-nm $G/newlib/lib/libfreetype.a 2>/dev/null | awk '$2=="R"{print $3}' | sort -u > old.R
 printf "  R symbols %s (installed %s)   lost %s\n" \
   "$(wc -l < new.R)" "$(wc -l < old.R)" "$(comm -23 old.R new.R | wc -l)"
 comm -23 old.R new.R | grep -E 'class' | sed 's/^/      class lost: /'

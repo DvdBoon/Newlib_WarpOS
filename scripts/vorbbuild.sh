@@ -29,7 +29,7 @@ sed -i 's|^#undef PACKAGE$|#define PACKAGE "libvorbis"|; s|^#undef VERSION$|#def
 printf "  defined %s, still undef %s\n" \
   "$(grep -c '^#define' config.h)" "$(grep -c '^#undef' config.h)"
 printf '#include "config.h"\nchar a[HAVE_STDINT_H==1?1:-1];\n' > /tmp/vc.c
-ppc-morphos-gcc --specs=warpup -I. -c /tmp/vc.c -o /tmp/vc.o 2>/tmp/vc.log
+ppc-warpos-gcc -I. -c /tmp/vc.c -o /tmp/vc.o 2>/tmp/vc.log
 printf "  assertion holds: %s\n" "$([ -f /tmp/vc.o ] && echo yes || echo NO)"
 
 echo
@@ -42,11 +42,11 @@ VSRC="mdct smallft block envelope window lsp lpc analysis synthesis psy info flo
 rm -f lib/*.o libvorbis.a libvorbisfile.a libvorbisenc.a
 : > $K/build.log
 for b in $VSRC; do
-  ppc-morphos-gcc --specs=warpup -O2 -I. -Ilib -Iinclude \
+  ppc-warpos-gcc -O2 -I. -Ilib -Iinclude \
     -c lib/$b.c -o lib/$b.o >> $K/build.log 2>&1
 done
 for b in vorbisfile vorbisenc; do
-  ppc-morphos-gcc --specs=warpup -O2 -I. -Ilib -Iinclude \
+  ppc-warpos-gcc -O2 -I. -Ilib -Iinclude \
     -c lib/$b.c -o lib/$b.o >> $K/build.log 2>&1
 done
 printf "  objects %s  errors %s  warnings %s\n" "$(ls -1 lib/*.o 2>/dev/null | wc -l)" \
@@ -56,26 +56,26 @@ grep "warning:" $K/build.log | head -8 | sed 's/^/    /'
 
 OBJ=""
 for b in $VSRC; do OBJ="$OBJ lib/$b.o"; done
-ppc-morphos-ar rcs libvorbis.a $OBJ 2>/dev/null
-ppc-morphos-ar rcs libvorbisfile.a lib/vorbisfile.o 2>/dev/null
-ppc-morphos-ar rcs libvorbisenc.a lib/vorbisenc.o 2>/dev/null
+ppc-warpos-ar rcs libvorbis.a $OBJ 2>/dev/null
+ppc-warpos-ar rcs libvorbisfile.a lib/vorbisfile.o 2>/dev/null
+ppc-warpos-ar rcs libvorbisenc.a lib/vorbisenc.o 2>/dev/null
 for a in libvorbis libvorbisfile libvorbisenc; do
-  ppc-morphos-ranlib $a.a 2>/dev/null
+  ppc-warpos-ranlib $a.a 2>/dev/null
   printf "  %-16s %8s bytes  %3s members  %4s syms  HA=%s LO=%s   (installed %s, HA=%s LO=%s)\n" \
-    "$a" "$(stat -c%s $a.a)" "$(ppc-morphos-ar t $a.a | wc -l)" \
-    "$(ppc-morphos-nm $a.a 2>/dev/null | awk 'NF==3 && $2!="U"' | wc -l)" \
-    "$(ppc-morphos-readelf -r $a.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-    "$(ppc-morphos-readelf -r $a.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+    "$a" "$(stat -c%s $a.a)" "$(ppc-warpos-ar t $a.a | wc -l)" \
+    "$(ppc-warpos-nm $a.a 2>/dev/null | awk 'NF==3 && $2!="U"' | wc -l)" \
+    "$(ppc-warpos-readelf -r $a.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+    "$(ppc-warpos-readelf -r $a.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
     "$(stat -c%s $NL/$a.a)" \
-    "$(ppc-morphos-readelf -r $NL/$a.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-    "$(ppc-morphos-readelf -r $NL/$a.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+    "$(ppc-warpos-readelf -r $NL/$a.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+    "$(ppc-warpos-readelf -r $NL/$a.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 done
 
 echo
 echo "##### 5. symbols against the installed set #####"
 for a in libvorbis libvorbisfile libvorbisenc; do
-  ppc-morphos-nm $a.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/$a.new
-  ppc-morphos-nm $NL/$a.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/$a.old
+  ppc-warpos-nm $a.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/$a.new
+  ppc-warpos-nm $NL/$a.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/$a.old
   printf "  %-16s new %s  installed %s  lost %s  added %s\n" "$a" \
     "$(wc -l < $K/$a.new)" "$(wc -l < $K/$a.old)" \
     "$(comm -23 $K/$a.old $K/$a.new | wc -l)" "$(comm -13 $K/$a.old $K/$a.new | wc -l)"
@@ -85,7 +85,7 @@ done
 echo
 echo "##### 6. does it reference the ogg installed today? #####"
 printf "  ogg_* needed by libvorbis: %s\n" \
-  "$(ppc-morphos-nm libvorbis.a 2>/dev/null | awk '$1=="U" && $2 ~ /^ogg_/{print $2}' | sort -u | wc -l)"
+  "$(ppc-warpos-nm libvorbis.a 2>/dev/null | awk '$1=="U" && $2 ~ /^ogg_/{print $2}' | sort -u | wc -l)"
 printf "  all resolvable against the installed libogg: %s\n" \
-  "$(ppc-morphos-nm $NL/libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/ogg.n; \
-     miss=0; for s in $(ppc-morphos-nm libvorbis.a libvorbisfile.a libvorbisenc.a 2>/dev/null | awk '$1=="U" && $2 ~ /^ogg_/{print $2}' | sort -u); do grep -qx "$s" $K/ogg.n || miss=$((miss+1)); done; echo "$miss missing")"
+  "$(ppc-warpos-nm $NL/libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/ogg.n; \
+     miss=0; for s in $(ppc-warpos-nm libvorbis.a libvorbisfile.a libvorbisenc.a 2>/dev/null | awk '$1=="U" && $2 ~ /^ogg_/{print $2}' | sort -u); do grep -qx "$s" $K/ogg.n || miss=$((miss+1)); done; echo "$miss missing")"

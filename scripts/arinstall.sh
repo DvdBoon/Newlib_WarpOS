@@ -1,15 +1,15 @@
 #!/bin/sh
 # Install the access.c/rename.c fixes after the 511/511 hardware pass.
 # Modelled on glossinstall2.sh, with its step 2 replaced: that step linked with
-# ppc-morphos-gcc, which goes through elf2exe3 and ignores -L. Here the sanity
-# link is ppc-amigaos-ld against the INSTALLED archive only.
+# ppc-warpos-gcc, which goes through elf2exe3 and ignores -L. Here the sanity
+# link is ppc-warpos-ld against the INSTALLED archive only.
 export PATH=/gg/bin:$PATH
 NL=/gg/ppc-warpos/newlib/lib
 L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
 K=/mnt/d/tmp/glossfix3
 P=$K/patchlib
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 STAMP=$(date +%Y%m%d)
 BAK=$NL/libglosswos.a.pre-accessrename-$STAMP
 
@@ -18,17 +18,17 @@ BAK=$NL/libglosswos.a.pre-accessrename-$STAMP
 
 echo "##### 1. install, keeping a dated backup #####"
 printf "  before: %s b  %s members\n" \
-  "$(stat -c%s $NL/libglosswos.a)" "$(ppc-morphos-ar t $NL/libglosswos.a | wc -l)"
+  "$(stat -c%s $NL/libglosswos.a)" "$(ppc-warpos-ar t $NL/libglosswos.a | wc -l)"
 [ -f "$BAK" ] || cp $NL/libglosswos.a "$BAK"
 cp $P/libglosswos.a $NL/libglosswos.a
 printf "  after : %s b  %s members\n" \
-  "$(stat -c%s $NL/libglosswos.a)" "$(ppc-morphos-ar t $NL/libglosswos.a | wc -l)"
+  "$(stat -c%s $NL/libglosswos.a)" "$(ppc-warpos-ar t $NL/libglosswos.a | wc -l)"
 printf "  installed copy identical to the tested one: %s\n" \
   "$(cmp -s $P/libglosswos.a $NL/libglosswos.a && echo yes || echo NO)"
 printf "  HA=%s LO=%s  debug bytes=%s\n" \
-  "$(ppc-morphos-readelf -r $NL/libglosswos.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $NL/libglosswos.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
-  "$(ppc-morphos-objdump -h $NL/libglosswos.a 2>/dev/null | awk '$2 ~ /^\.(stab|stabstr|debug)/ { s += strtonum("0x" $3) } END { print s+0 }')"
+  "$(ppc-warpos-readelf -r $NL/libglosswos.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $NL/libglosswos.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+  "$(ppc-warpos-objdump -h $NL/libglosswos.a 2>/dev/null | awk '$2 ~ /^\.(stab|stabstr|debug)/ { s += strtonum("0x" $3) } END { print s+0 }')"
 echo "  --- every backup beside it ---"
 ls -l $NL/libglosswos.a* | awk '{printf "    %-66s %s\n", $NF, $5}'
 
@@ -48,7 +48,7 @@ printf "  BYTE-IDENTICAL to the binary that passed 511/511: %s\n" \
 echo
 echo "##### 3. the two members, as installed vs as built #####"
 for m in access.o rename.o; do
-  T=$(mktemp -d); ( cd $T && ppc-morphos-ar x $NL/libglosswos.a $m 2>/dev/null )
+  T=$(mktemp -d); ( cd $T && ppc-warpos-ar x $NL/libglosswos.a $m 2>/dev/null )
   printf "  %-10s %6s b installed, identical to the object built: %s\n" "$m" \
     "$(stat -c%s $T/$m 2>/dev/null)" \
     "$(cmp -s $T/$m $K/$m && echo yes || echo NO)"
@@ -58,11 +58,11 @@ done
 echo
 echo "##### 4. nothing else in the archive moved #####"
 rm -rf $K/i_now; mkdir -p $K/i_now
-( cd $K/i_now && ppc-morphos-ar x "$BAK" )
+( cd $K/i_now && ppc-warpos-ar x "$BAK" )
 diffn=0
 for f in $K/i_now/*.o; do
   m=$(basename $f); T=$(mktemp -d)
-  ( cd $T && ppc-morphos-ar x $NL/libglosswos.a $m 2>/dev/null )
+  ( cd $T && ppc-warpos-ar x $NL/libglosswos.a $m 2>/dev/null )
   cmp -s "$f" "$T/$m" || { diffn=$((diffn+1)); echo "    differs: $m"; }
   rm -rf $T
 done

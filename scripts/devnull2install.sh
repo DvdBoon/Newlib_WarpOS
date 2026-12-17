@@ -8,7 +8,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-amigaos-ld
+LD=$BU/ppc-warpos-ld
 R=/mnt/d/tmp/Newlib_WarpOS-git
 PROVEN=/mnt/d/tmp/devnull2-lib/libglosswos.a      # the archive the Amiga ran
 W=/mnt/d/tmp/devnull2-build                       # the binaries it ran
@@ -23,7 +23,7 @@ printf "  proven archive %s b, rebuilt %s b\n" "$(stat -c%s $PROVEN)" "$(stat -c
 echo
 echo "=== 2. is the comment edit inert?  every member vs the proven archive ==="
 P=/mnt/d/tmp/devnull2-proven-mem; rm -rf $P; mkdir -p $P
-( cd $P && $BU/ppc-amigaos-ar x "$PROVEN" )
+( cd $P && $BU/ppc-warpos-ar x "$PROVEN" )
 same=0; diff=0
 for o in obj-libgloss/*.o; do
   b=$(basename $o)
@@ -40,12 +40,12 @@ echo "  -> the comment edit changed no object; the hardware result stands"
 echo
 echo "=== 3. index checks on what is about to be installed ==="
 I=/mnt/d/tmp/devnull2-inst-idx; rm -rf $I; mkdir -p $I
-( cd $I && $BU/ppc-amigaos-ar x "$R/libglosswos.a" )
-mem=$($BU/ppc-amigaos-ar t "$R/libglosswos.a" | wc -l)
-fmt=$(for f in $I/*; do $BU/ppc-amigaos-objdump -f "$f"; done | grep -c 'file format')
+( cd $I && $BU/ppc-warpos-ar x "$R/libglosswos.a" )
+mem=$($BU/ppc-warpos-ar t "$R/libglosswos.a" | wc -l)
+fmt=$(for f in $I/*; do $BU/ppc-warpos-objdump -f "$f"; done | grep -c 'file format')
 bad=0
 for f in $I/*; do
-  $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
+  $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
     bad=$((bad+1)); echo "  NON-ELF $(basename $f)"; }
 done
 printf "  members %s, objdump read %s, non-ELF %s\n" "$mem" "$fmt" "$bad"
@@ -57,7 +57,7 @@ printf "  members %s, objdump read %s, non-ELF %s\n" "$mem" "$fmt" "$bad"
 # called from $( ) it would only leave the subshell and the script would go on.
 nmdump() {              # nmdump <outfile> <archive> [nm args...]
   _o=$1; _a=$2; shift 2
-  "$BU/ppc-amigaos-nm" "$@" "$_a" > "$_o" 2> "$_o.err" || {
+  "$BU/ppc-warpos-nm" "$@" "$_a" > "$_o" 2> "$_o.err" || {
     echo "  STOP: nm failed on $_a"; sed 's/^/       /' "$_o.err"; return 1; }
   [ -s "$_o" ] || { echo "  STOP: nm gave NO output for $_a"; return 1; }
 }
@@ -77,7 +77,7 @@ cp "$R/libglosswos.a" /mnt/d/tmp/devnull2-idxtest.a
 # construction and the check could never fail.
 nmdump "$P/armap-before.txt" /mnt/d/tmp/devnull2-idxtest.a --print-armap || exit 1
 before=$(grep -c ' in ' "$P/armap-before.txt")
-$BU/ppc-amigaos-ranlib /mnt/d/tmp/devnull2-idxtest.a
+$BU/ppc-warpos-ranlib /mnt/d/tmp/devnull2-idxtest.a
 nmdump "$P/armap-after.txt" /mnt/d/tmp/devnull2-idxtest.a --print-armap || exit 1
 after=$(grep -c ' in ' "$P/armap-after.txt")
 printf "  armap before %s, after a patched ranlib %s (must be equal)\n" "$before" "$after"

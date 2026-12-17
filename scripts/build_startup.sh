@@ -5,11 +5,11 @@ NB=/mnt/d/tmp/newlib-rel-build
 LB=/mnt/d/tmp/libgloss-rel-build
 V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 mkdir -p $O
 
 echo "##### compile startupwos.c with -mrelocatable #####"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable \
+ppc-warpos-gcc -O2 -mrelocatable \
   -c $G/startup/startupwos.c -o $O/startupwos.o 2>$O/su.err
 echo "exit: $?"
 head -6 $O/su.err
@@ -18,17 +18,17 @@ echo
 echo "##### how does it compare to the prebuilt? #####"
 for f in $O/startupwos.o /gg/ppc-warpos/lib/startupwos.o; do
   printf "%-46s HA=%-4s LO=%-4s  %s bytes\n" "$f" \
-    "$(ppc-morphos-readelf -r $f 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-    "$(ppc-morphos-readelf -r $f 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+    "$(ppc-warpos-readelf -r $f 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+    "$(ppc-warpos-readelf -r $f 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
     "$(stat -c%s $f 2>/dev/null)"
 done
 echo "--- types in the new one ---"
-ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | awk '/^0/{print $3}' | sort | uniq -c | tr '\n' ' '
+ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | awk '/^0/{print $3}' | sort | uniq -c | tr '\n' ' '
 echo
 echo "--- does it define the same key symbols? ---"
 for s in __start _exit callfuncs __initlist __exitlist; do
-  a=$(ppc-morphos-nm $O/startupwos.o 2>/dev/null | grep -cE " T $s\$")
-  b=$(ppc-morphos-nm /gg/ppc-warpos/lib/startupwos.o 2>/dev/null | grep -cE " T $s\$")
+  a=$(ppc-warpos-nm $O/startupwos.o 2>/dev/null | grep -cE " T $s\$")
+  b=$(ppc-warpos-nm /gg/ppc-warpos/lib/startupwos.o 2>/dev/null | grep -cE " T $s\$")
   printf "  %-12s new=%s prebuilt=%s\n" "$s" "$a" "$b"
 done
 

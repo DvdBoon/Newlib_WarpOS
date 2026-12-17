@@ -7,7 +7,7 @@ MEM="/mnt/c/Users/Dennis van der Boon/.claude/projects/D--tmp/memory"
 W=/mnt/d/tmp/scriptsel; rm -rf $W; mkdir -p $W
 cd $T || exit 1
 
-grep -l "ppc-morphos-ar r\|ppc-morphos-ranlib\|cp .*/gg/" *.sh 2>/dev/null | sort > $W/r1.txt
+grep -l "ppc-warpos-ar r\|ppc-warpos-ranlib\|cp .*/gg/" *.sh 2>/dev/null | sort > $W/r1.txt
 grep -l "mrelocatable" *.sh 2>/dev/null | sort > $W/r2.txt
 # one pass over the notes instead of a grep per candidate file
 grep -hoE '[A-Za-z0-9_.-]+\.(sh|py)' "$MEM"/*.md 2>/dev/null | sort -u > $W/named.txt

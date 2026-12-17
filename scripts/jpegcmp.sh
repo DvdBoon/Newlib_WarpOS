@@ -59,16 +59,16 @@ char probe_cmp[sizeof(struct jpeg_compress_struct)];
 char probe_err[sizeof(struct jpeg_error_mgr)];
 char probe_src[sizeof(struct jpeg_source_mgr)];
 CEOF
-  ppc-morphos-gcc --specs=warpup $2 -c /tmp/jp.c -o /tmp/jp.o 2>/tmp/jp.log
+  ppc-warpos-gcc $2 -c /tmp/jp.c -o /tmp/jp.o 2>/tmp/jp.log
   if [ ! -f /tmp/jp.o ]; then
     printf "  %-22s COMPILE FAILED: %s\n" "$1" "$(grep -m1 error /tmp/jp.log)"
     return
   fi
   printf "  %-22s decompress=%s compress=%s error_mgr=%s source_mgr=%s\n" "$1" \
-    "$(ppc-morphos-nm --print-size /tmp/jp.o 2>/dev/null | awk '$NF=="probe_dec"{print strtonum("0x" $2)}')" \
-    "$(ppc-morphos-nm --print-size /tmp/jp.o 2>/dev/null | awk '$NF=="probe_cmp"{print strtonum("0x" $2)}')" \
-    "$(ppc-morphos-nm --print-size /tmp/jp.o 2>/dev/null | awk '$NF=="probe_err"{print strtonum("0x" $2)}')" \
-    "$(ppc-morphos-nm --print-size /tmp/jp.o 2>/dev/null | awk '$NF=="probe_src"{print strtonum("0x" $2)}')"
+    "$(ppc-warpos-nm --print-size /tmp/jp.o 2>/dev/null | awk '$NF=="probe_dec"{print strtonum("0x" $2)}')" \
+    "$(ppc-warpos-nm --print-size /tmp/jp.o 2>/dev/null | awk '$NF=="probe_cmp"{print strtonum("0x" $2)}')" \
+    "$(ppc-warpos-nm --print-size /tmp/jp.o 2>/dev/null | awk '$NF=="probe_err"{print strtonum("0x" $2)}')" \
+    "$(ppc-warpos-nm --print-size /tmp/jp.o 2>/dev/null | awk '$NF=="probe_src"{print strtonum("0x" $2)}')"
   rm -f /tmp/jp.o
 }
 probe "installed 9d" ""

@@ -60,12 +60,12 @@ OBJDIR     ?= obj-libc
 INSTALLED  ?= /gg/ppc-warpos/newlib/lib/libcwos.a
 PREFIX     ?= /gg/ppc-warpos/newlib/lib
 
-CC         := ppc-morphos-gcc
-AR         := ppc-morphos-ar
-RANLIB     := ppc-morphos-ranlib
-STRIP      := ppc-morphos-strip
-NM         := ppc-morphos-nm
-READELF    := ppc-morphos-readelf
+CC         := ppc-warpos-gcc
+AR         := ppc-warpos-ar
+RANLIB     := ppc-warpos-ranlib
+STRIP      := ppc-warpos-strip
+NM         := ppc-warpos-nm
+READELF    := ppc-warpos-readelf
 
 LIB        := libcwos.a
 DROP       := lib_a-lock.o
@@ -75,7 +75,7 @@ DEFS   := -DPACKAGE_NAME=\"newlib\" -DPACKAGE_TARNAME=\"newlib\" \
           -DPACKAGE_VERSION=\"3.2.0\" -DPACKAGE_STRING=\"newlib\ 3.2.0\" \
           -DPACKAGE_BUGREPORT=\"\" -DPACKAGE_URL=\"\"
 BASE   := -fno-builtin -DMISSING_SYSCALL_NAMES -DHAVE_INIT_FINI \
-          --specs=warpup -O2 -mrelocatable -DMALLOC_PROVIDED
+          -O2 -mrelocatable -DMALLOC_PROVIDED
 
 POSIX6 := regcomp regexec regfree regerror collate collcmp
 PSRC   := $(OBJDIR)/posixsrc

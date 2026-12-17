@@ -22,7 +22,7 @@ for a in /gg/ppc-warpos/newlib/lib/*.a /gg/ppc-warpos/lib/*.a; do
   [ -f "$a" ] || continue
   b=$(basename "$a"); case "$b" in libtiff.a|libtiff.a.pre-fix) continue ;; esac
   for s in _TIFFDataSize _TIFFUInt64ToDouble _TIFFUInt64ToFloat _TIFFsetString lfind libport_dummy_function; do
-    ppc-morphos-nm "$a" 2>/dev/null | awk -v s="$s" '$1=="U" && $2==s{print}' | grep -q . \
+    ppc-warpos-nm "$a" 2>/dev/null | awk -v s="$s" '$1=="U" && $2==s{print}' | grep -q . \
       && { printf "  %s references %s\n" "$b" "$s"; found=1; }
   done
 done
@@ -31,20 +31,20 @@ done
 echo
 echo "##### 3. build the C++ wrapper, since libtiffxx.a is installed #####"
 cd $T/libtiff || exit 1
-ppc-morphos-g++ --specs=warpup -O2 -I. -c tif_stream.cxx -o tif_stream.o 2>$K/cxx.log
+ppc-warpos-g++ -O2 -I. -c tif_stream.cxx -o tif_stream.o 2>$K/cxx.log
 rc=$?
 printf "  compile exit: %s   errors: %s   warnings: %s\n" "$rc" \
   "$(grep -c 'error:' $K/cxx.log)" "$(grep -c 'warning:' $K/cxx.log)"
 grep -E "error:" $K/cxx.log | head -6 | sed 's/^/    /'
 if [ -f tif_stream.o ]; then
-  ppc-morphos-ar rcs libtiffxx.a tif_stream.o 2>/dev/null
-  ppc-morphos-ranlib libtiffxx.a 2>/dev/null
+  ppc-warpos-ar rcs libtiffxx.a tif_stream.o 2>/dev/null
+  ppc-warpos-ranlib libtiffxx.a 2>/dev/null
   printf "  new libtiffxx.a: %s bytes   installed: %s bytes\n" \
     "$(stat -c%s libtiffxx.a)" "$(stat -c%s /gg/ppc-warpos/newlib/lib/libtiffxx.a)"
   printf "  HA=%s LO=%s   T=%s\n" \
-    "$(ppc-morphos-readelf -r libtiffxx.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-    "$(ppc-morphos-readelf -r libtiffxx.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
-    "$(ppc-morphos-nm libtiffxx.a 2>/dev/null | awk '$2=="T"' | wc -l)"
+    "$(ppc-warpos-readelf -r libtiffxx.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+    "$(ppc-warpos-readelf -r libtiffxx.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+    "$(ppc-warpos-nm libtiffxx.a 2>/dev/null | awk '$2=="T"' | wc -l)"
 fi
 
 echo

@@ -1,8 +1,8 @@
 #!/bin/sh
 export PATH=/gg/bin:$PATH
 BU=/home/dennis/bu-ppc-install/bin
-NM=$BU/ppc-amigaos-nm
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+NM=$BU/ppc-warpos-nm
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 G=/gg/ppc-warpos
 L=$G/newlib/lib
 NEW=/mnt/d/tmp/final/libmikmod.a
@@ -23,12 +23,12 @@ printf "  stripped  : %s                vs verified: %s\n" \
 echo
 echo "############ so install the UNSTRIPPED one ############"
 cp $NEW $L/libmikmod.a
-$BU/ppc-amigaos-ranlib $L/libmikmod.a
+$BU/ppc-warpos-ranlib $L/libmikmod.a
 printf "  installed %s b / %s members  HA %s LO %s  debug-section members %s\n" \
-  "$(stat -c%s $L/libmikmod.a)" "$($BU/ppc-amigaos-ar t $L/libmikmod.a | wc -l)" \
-  "$($BU/ppc-amigaos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$($BU/ppc-amigaos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
-  "$($BU/ppc-amigaos-objdump -h $L/libmikmod.a 2>/dev/null | grep -cE '\.(stab|debug)')"
+  "$(stat -c%s $L/libmikmod.a)" "$($BU/ppc-warpos-ar t $L/libmikmod.a | wc -l)" \
+  "$($BU/ppc-warpos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$($BU/ppc-warpos-objdump -r $L/libmikmod.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+  "$($BU/ppc-warpos-objdump -h $L/libmikmod.a 2>/dev/null | grep -cE '\.(stab|debug)')"
 printf "  helper symbols indexed: %s\n" \
   "$($NM --defined-only $L/libmikmod.a 2>/dev/null | awk '$3=="AHI_Submit68k"||$3=="Wait_Fill_Send_68k"' | wc -l)"
 

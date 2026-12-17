@@ -16,7 +16,7 @@ make -f Makefile.libgloss all 2>&1 | tail -2 | sed 's/^/  /'
 echo
 echo "=== every member vs the archive probe 3 actually ran ==="
 P=/mnt/d/tmp/enotty-proven-mem; rm -rf $P; mkdir -p $P
-( cd $P && $BU/ppc-amigaos-ar x "$PROVEN" )
+( cd $P && $BU/ppc-warpos-ar x "$PROVEN" )
 same=0; diff=0
 for o in obj-libgloss/*.o; do
   b=$(basename $o)

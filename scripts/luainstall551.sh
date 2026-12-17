@@ -4,7 +4,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-amigaos-ld
+LD=$BU/ppc-warpos-ld
 G=/gg/ppc-warpos
 S=/mnt/d/tmp/wos-libs/lua/lua-5.5.1/src
 B=/mnt/d/tmp/wos-libs/lua/build
@@ -12,12 +12,12 @@ ST=$(date +%Y%m%d-%H%M%S)
 
 echo "=== 1. archive-index check on the 5.5.1 archive ==="
 W=/mnt/d/tmp/lua551-idx; rm -rf $W; mkdir -p $W
-( cd $W && $BU/ppc-amigaos-ar x $B/liblua.a )
-bad=0; for f in $W/*; do $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || { bad=$((bad+1)); echo "  NON-ELF $(basename $f)"; }; done
-printf "  members %s, non-ELF %s\n" "$($BU/ppc-amigaos-ar t $B/liblua.a | wc -l)" "$bad"
+( cd $W && $BU/ppc-warpos-ar x $B/liblua.a )
+bad=0; for f in $W/*; do $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || { bad=$((bad+1)); echo "  NON-ELF $(basename $f)"; }; done
+printf "  members %s, non-ELF %s\n" "$($BU/ppc-warpos-ar t $B/liblua.a | wc -l)" "$bad"
 printf "  nm 'T lua_newstate' : %s   'T luaL_newstate' : %s\n" \
-  "$($BU/ppc-amigaos-nm --defined-only $B/liblua.a 2>/dev/null | grep -cw 'T lua_newstate')" \
-  "$($BU/ppc-amigaos-nm --defined-only $B/liblua.a 2>/dev/null | grep -cw 'T luaL_newstate')"
+  "$($BU/ppc-warpos-nm --defined-only $B/liblua.a 2>/dev/null | grep -cw 'T lua_newstate')" \
+  "$($BU/ppc-warpos-nm --defined-only $B/liblua.a 2>/dev/null | grep -cw 'T luaL_newstate')"
 [ "$bad" = 0 ] || { echo "  STOP"; exit 1; }
 
 echo
@@ -44,7 +44,7 @@ echo
 echo "=== 4. do the installed header and archive now AGREE on 5.5.1? ==="
 grep -nE 'define LUA_VERSION_(MAJOR|MINOR|RELEASE)_N' $G/include/lua.h | sed 's/^/      /'
 printf "  archive version string : %s\n" "$(strings $G/newlib/lib/liblua.a | grep -m1 -E 'Lua 5\.[0-9]+')"
-printf "  lua_newuserdatauv in archive (5.4+ spelling) : %s\n" "$($BU/ppc-amigaos-nm --defined-only $G/newlib/lib/liblua.a | grep -cw 'T lua_newuserdatauv')"
+printf "  lua_newuserdatauv in archive (5.4+ spelling) : %s\n" "$($BU/ppc-warpos-nm --defined-only $G/newlib/lib/liblua.a | grep -cw 'T lua_newuserdatauv')"
 printf "  lua_newuserdatauv declared in header         : %s\n" "$(grep -c 'lua_newuserdatauv' $G/include/lua.h)"
 
 echo

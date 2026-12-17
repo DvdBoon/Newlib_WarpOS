@@ -17,7 +17,7 @@ printf "  files consulting __BYTE_ORDER__ or __BIG_ENDIAN__ instead: %s\n" \
   "$(grep -rl '__BYTE_ORDER__\|__BIG_ENDIAN__' $A/src $A/sharpyuv 2>/dev/null | wc -l)"
 grep -rln '__BYTE_ORDER__\|__BIG_ENDIAN__' $A/src $A/sharpyuv 2>/dev/null | sed "s|$A/||" | sed 's/^/    /'
 
-CC="ppc-morphos-gcc --specs=warpup"
+CC="ppc-warpos-gcc"
 CFLAGS="-O2 -mrelocatable -DWORDS_BIGENDIAN=1 -I$A -I$A/src"
 
 DEC="alpha_dec buffer_dec frame_dec idec_dec io_dec quant_dec tree_dec vp8_dec vp8l_dec webp_dec"
@@ -48,26 +48,26 @@ cat *.log 2>/dev/null | grep 'warning:' | sed 's/.*warning: //' | sort | uniq -c
 
 echo
 echo "=== 2. archive ==="
-$BU/ppc-amigaos-ar rc libwebp.a *.o && $BU/ppc-amigaos-ranlib libwebp.a
-printf "  libwebp.a %s b, %s members\n" "$(stat -c%s libwebp.a)" "$($BU/ppc-amigaos-ar t libwebp.a | wc -l)"
+$BU/ppc-warpos-ar rc libwebp.a *.o && $BU/ppc-warpos-ranlib libwebp.a
+printf "  libwebp.a %s b, %s members\n" "$(stat -c%s libwebp.a)" "$($BU/ppc-warpos-ar t libwebp.a | wc -l)"
 printf "  ADDR16_HA %s   ADDR16_LO %s\n" \
-  "$($BU/ppc-amigaos-objdump -r libwebp.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$($BU/ppc-amigaos-objdump -r libwebp.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$($BU/ppc-warpos-objdump -r libwebp.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$($BU/ppc-warpos-objdump -r libwebp.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "=== 3. the six entry points SDL_image needs ==="
 for s in WebPGetInfo WebPGetFeatures WebPGetFeaturesInternal WebPDecodeRGBInto WebPDecodeRGBAInto WebPFree; do
   printf "  %-26s %s\n" "$s" \
-    "$($BU/ppc-amigaos-nm libwebp.a 2>/dev/null | awk -v S="$s" 'NF>=3 && $2=="T" && $3==S{print "T"}' | head -1 || echo MISSING)"
+    "$($BU/ppc-warpos-nm libwebp.a 2>/dev/null | awk -v S="$s" 'NF>=3 && $2=="T" && $3==S{print "T"}' | head -1 || echo MISSING)"
 done
 
 echo
 echo "=== 4. unresolved against /gg ==="
 L=/gg/ppc-warpos/newlib/lib
-$BU/ppc-amigaos-nm libwebp.a 2>/dev/null | awk '$1=="U"{print $2}' | sort -u > need.sym
-$BU/ppc-amigaos-nm libwebp.a 2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}' | sort -u > self.sym
+$BU/ppc-warpos-nm libwebp.a 2>/dev/null | awk '$1=="U"{print $2}' | sort -u > need.sym
+$BU/ppc-warpos-nm libwebp.a 2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}' | sort -u > self.sym
 for a in libcwos.a libglosswos.a libmwos.a libgccwos.a; do
-  [ -f $L/$a ] && $BU/ppc-amigaos-nm $L/$a 2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}'
+  [ -f $L/$a ] && $BU/ppc-warpos-nm $L/$a 2>/dev/null | awk 'NF>=3 && $2!="U"{print $3}'
 done | sort -u > have.sym
 cat self.sym have.sym | sort -u > all.have
 printf "  imports %s   unresolved: %s\n" "$(wc -l < need.sym)" "$(comm -23 need.sym all.have | wc -l)"

@@ -7,7 +7,7 @@ L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 INC=/gg/ppc-warpos/include
 K=$D/keep
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 rm -rf $K/u $K/s; mkdir -p $K/u $K/s
 
 echo "##### 1. headers: what changes #####"
@@ -20,11 +20,11 @@ done
 
 echo
 echo "##### 2. strip #####"
-ppc-morphos-nm $O/libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $2" "$3}' | sort -u > $K/pre.glob
+ppc-warpos-nm $O/libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $2" "$3}' | sort -u > $K/pre.glob
 cp $O/libogg.a $K/S.a
-ppc-morphos-strip --strip-debug $K/S.a 2>$K/strip.err
-ppc-morphos-ranlib $K/S.a 2>>$K/strip.err
-ppc-morphos-nm $K/S.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $2" "$3}' | sort -u > $K/post.glob
+ppc-warpos-strip --strip-debug $K/S.a 2>$K/strip.err
+ppc-warpos-ranlib $K/S.a 2>>$K/strip.err
+ppc-warpos-nm $K/S.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $2" "$3}' | sort -u > $K/post.glob
 printf "  %s -> %s bytes   globals %s -> %s   lost %s\n" \
   "$(stat -c%s $O/libogg.a)" "$(stat -c%s $K/S.a)" \
   "$(wc -l < $K/pre.glob)" "$(wc -l < $K/post.glob)" \
@@ -32,16 +32,16 @@ printf "  %s -> %s bytes   globals %s -> %s   lost %s\n" \
 
 echo
 echo "##### 3. strip proof #####"
-( cd $K/u && ppc-morphos-ar x $O/libogg.a )
-( cd $K/s && ppc-morphos-ar x $K/S.a )
+( cd $K/u && ppc-warpos-ar x $O/libogg.a )
+( cd $K/s && ppc-warpos-ar x $K/S.a )
 bad=0; secs=0; mems=0
 for f in $K/u/*.o; do
   m=$(basename $f); mems=$((mems+1))
   [ -f "$K/s/$m" ] || { printf "    MISSING %s\n" "$m"; bad=$((bad+1)); continue; }
-  for sec in $(ppc-morphos-objdump -h "$f" 2>/dev/null | awk '$2 ~ /^\./ {print $2}' | sort -u); do
+  for sec in $(ppc-warpos-objdump -h "$f" 2>/dev/null | awk '$2 ~ /^\./ {print $2}' | sort -u); do
     case "$sec" in .stab|.stabstr|.debug*) continue ;; esac
-    ppc-morphos-objcopy -O binary --only-section="$sec" "$f"      "$K/a.bin" 2>/dev/null
-    ppc-morphos-objcopy -O binary --only-section="$sec" "$K/s/$m" "$K/b.bin" 2>/dev/null
+    ppc-warpos-objcopy -O binary --only-section="$sec" "$f"      "$K/a.bin" 2>/dev/null
+    ppc-warpos-objcopy -O binary --only-section="$sec" "$K/s/$m" "$K/b.bin" 2>/dev/null
     secs=$((secs+1))
     cmp -s "$K/a.bin" "$K/b.bin" || { printf "    MISMATCH %-12s %s\n" "$m" "$sec"; bad=$((bad+1)); }
   done
@@ -60,18 +60,18 @@ done
 cp $K/S.a $NL/libogg.a
 ls -l $NL/libogg.a* $INC/ogg/*.h* 2>/dev/null | awk '{printf "    %-50s %8s\n",$NF,$5}'
 printf "  HA=%s LO=%s  debug=%s  symbols=%s\n" \
-  "$(ppc-morphos-readelf -r $NL/libogg.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $NL/libogg.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
-  "$(ppc-morphos-objdump -h $NL/libogg.a 2>/dev/null | awk '$2 ~ /^\.(stab|stabstr|debug)/ { s += strtonum("0x" $3) } END { print s+0 }')" \
-  "$(ppc-morphos-nm $NL/libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"' | wc -l)"
+  "$(ppc-warpos-readelf -r $NL/libogg.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $NL/libogg.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+  "$(ppc-warpos-objdump -h $NL/libogg.a 2>/dev/null | awk '$2 ~ /^\.(stab|stabstr|debug)/ { s += strtonum("0x" $3) } END { print s+0 }')" \
+  "$(ppc-warpos-nm $NL/libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"' | wc -l)"
 
 echo
 echo "##### 5. consumers still resolve? #####"
-ppc-morphos-nm $NL/libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/inst.names
+ppc-warpos-nm $NL/libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/inst.names
 for lib in libFLAC libvorbisfile libvorbis libvorbisenc libSDL_mixer; do
   p=$NL/$lib.a; [ -f "$p" ] || continue
   miss=0; n=0
-  for s in $(ppc-morphos-nm "$p" 2>/dev/null | awk '$1=="U" && $2 ~ /^ogg_/{print $2}' | sort -u); do
+  for s in $(ppc-warpos-nm "$p" 2>/dev/null | awk '$1=="U" && $2 ~ /^ogg_/{print $2}' | sort -u); do
     n=$((n+1)); grep -qx "$s" $K/inst.names || { printf "    %s MISSING %s\n" "$lib" "$s"; miss=$((miss+1)); }
   done
   [ "$n" != "0" ] && printf "  %-16s needs %s, absent %s\n" "$lib" "$n" "$miss"
@@ -81,10 +81,10 @@ echo
 echo "##### 6. relink both self-tests from the INSTALLED header and archive #####"
 cd $O || exit 1
 for t in bitwise framing; do
-  ppc-morphos-gcc --specs=warpup -O2 -D_V_SELFTEST -c src/$t.c -o $K/r_$t.o 2>$K/r_$t.log
+  ppc-warpos-gcc -O2 -D_V_SELFTEST -c src/$t.c -o $K/r_$t.o 2>$K/r_$t.log
   printf "  %-8s compile exit %s errors %s   which header: %s\n" "$t" "$?" \
     "$(grep -c 'error:' $K/r_$t.log)" \
-    "$(ppc-morphos-gcc --specs=warpup -O2 -D_V_SELFTEST -E src/$t.c 2>/dev/null | grep -oE '\"[^\"]*ogg/ogg\.h\"' | sort -u | head -1)"
+    "$(ppc-warpos-gcc -O2 -D_V_SELFTEST -E src/$t.c 2>/dev/null | grep -oE '\"[^\"]*ogg/ogg\.h\"' | sort -u | head -1)"
 done
 $LD -s -o $K/r_bw.exe $V/wosstart68k.o $L/startupwos.o $K/r_bitwise.o \
    -L$NL -L$L -lm -lgccwos -lglosswos -lcwos -lglosswos -lgccwos $L/end.o > /dev/null 2>&1

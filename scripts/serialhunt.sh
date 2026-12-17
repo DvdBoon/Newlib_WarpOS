@@ -31,15 +31,15 @@ cp $W/old/sys/dirent.h $W/old/sys/utime.h $W/old2/sys/ 2>/dev/null
 cp $G/newlib.h.pre-iolonglong-20261130 $W/old2/newlib.h
 printf "  newlib.h staged: %s b (installed is %s b)\n" "$(stat -c%s $W/old2/newlib.h)" "$(stat -c%s $G/newlib.h)"
 
-serial() { ppc-morphos-nm --defined-only "$1" 2>/dev/null | awk '$2=="b"{print $3}' | head -1; }
+serial() { ppc-warpos-nm --defined-only "$1" 2>/dev/null | awk '$2=="b"{print $3}' | head -1; }
 
 echo
 echo "########## three builds, same recipe, different headers in front ##########"
-( cd $B && ppc-morphos-gcc --specs=warpup -O2 -mrelocatable $INC -c $R/libgloss/dirname.c -o $W/out/now.o ) 2>&1 | sed 's/^/    /'
-( cd $B && ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -I$W/old  $INC -c $R/libgloss/dirname.c -o $W/out/A.o ) 2>&1 | sed 's/^/    /'
-( cd $B && ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -I$W/old2 $INC -c $R/libgloss/dirname.c -o $W/out/B.o ) 2>&1 | sed 's/^/    /'
+( cd $B && ppc-warpos-gcc -O2 -mrelocatable $INC -c $R/libgloss/dirname.c -o $W/out/now.o ) 2>&1 | sed 's/^/    /'
+( cd $B && ppc-warpos-gcc -O2 -mrelocatable -I$W/old  $INC -c $R/libgloss/dirname.c -o $W/out/A.o ) 2>&1 | sed 's/^/    /'
+( cd $B && ppc-warpos-gcc -O2 -mrelocatable -I$W/old2 $INC -c $R/libgloss/dirname.c -o $W/out/B.o ) 2>&1 | sed 's/^/    /'
 for t in now A B; do
-  cp $W/out/$t.o $W/out/s_$t.o && ppc-morphos-strip --strip-debug $W/out/s_$t.o
+  cp $W/out/$t.o $W/out/s_$t.o && ppc-warpos-strip --strip-debug $W/out/s_$t.o
   printf "  %-4s %7s b  serial %-16s vs installed member: %s\n" "$t" \
     "$(stat -c%s $W/out/s_$t.o)" "$(serial $W/out/s_$t.o)" \
     "$(cmp -s $W/out/s_$t.o /mnt/d/tmp/lgverify/mem/dirname.o && echo 'BYTE-IDENTICAL' || echo differs)"

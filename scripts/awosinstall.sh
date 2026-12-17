@@ -5,7 +5,7 @@ G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 1. where is libamigawos.a already installed? #####"
 for d in $L $NL /gg/ppc-warpos/lib /gg/lib /gg/ppc-warpos/newlib/lib; do
@@ -20,18 +20,18 @@ echo "##### 2. the shipped archive, for comparison #####"
 TGT=$(find /gg -name 'libamigawos.a' 2>/dev/null | head -1)
 if [ -z "$TGT" ]; then echo "  not installed anywhere - nothing to replace"; exit 1; fi
 printf "  target: %s\n" "$TGT"
-ppc-morphos-nm "$TGT" 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"||$2=="A"{print $2" "$3}' | sort -u > /tmp/aw_old.glob
+ppc-warpos-nm "$TGT" 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"||$2=="A"{print $2" "$3}' | sort -u > /tmp/aw_old.glob
 printf "  shipped globals: %s\n" "$(wc -l < /tmp/aw_old.glob)"
 
 echo
 echo "##### 3. strip --strip-debug on a copy, check nothing global is lost #####"
 cp $A/libamigawos.a /tmp/aw_s.a
-ppc-morphos-strip --strip-debug /tmp/aw_s.a 2>/tmp/aw_s.err
-ppc-morphos-ranlib /tmp/aw_s.a 2>>/tmp/aw_s.err
-ppc-morphos-nm /tmp/aw_s.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"||$2=="A"{print $2" "$3}' | sort -u > /tmp/aw_new.glob
+ppc-warpos-strip --strip-debug /tmp/aw_s.a 2>/tmp/aw_s.err
+ppc-warpos-ranlib /tmp/aw_s.a 2>>/tmp/aw_s.err
+ppc-warpos-nm /tmp/aw_s.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"||$2=="A"{print $2" "$3}' | sort -u > /tmp/aw_new.glob
 printf "  built: %s bytes   stripped: %s bytes\n" "$(stat -c%s $A/libamigawos.a)" "$(stat -c%s /tmp/aw_s.a)"
 printf "  globals before strip: %s   after: %s\n" \
-  "$(ppc-morphos-nm $A/libamigawos.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"||$2=="A"{print $3}' | sort -u | wc -l)" \
+  "$(ppc-warpos-nm $A/libamigawos.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"||$2=="A"{print $3}' | sort -u | wc -l)" \
   "$(wc -l < /tmp/aw_new.glob)"
 [ -s /tmp/aw_s.err ] && sed 's/^/    /' /tmp/aw_s.err | head -3
 
@@ -48,8 +48,8 @@ echo "##### 5. install, with a backup #####"
 cp /tmp/aw_s.a "$TGT"
 ls -l "$TGT"* | awk '{printf "    %-52s %s\n", $NF, $5}'
 printf "  HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r $TGT 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $TGT 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $TGT 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $TGT 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "##### 6. relink the test against the INSTALLED copy via -lamigawos #####"

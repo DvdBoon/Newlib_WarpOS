@@ -5,7 +5,7 @@ NB=/mnt/d/tmp/newlib-rel-build
 LB=/mnt/d/tmp/libgloss-rel-build
 V=/mnt/d/tmp/wosstart
 O=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### the reworked blocks #####"
 sed -n '99,110p' $G/startup/startupwos.c
@@ -14,7 +14,7 @@ sed -n '176,195p' $G/startup/startupwos.c
 
 echo
 echo "##### compile with -mrelocatable #####"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable \
+ppc-warpos-gcc -O2 -mrelocatable \
   -c $G/startup/startupwos.c -o $O/startupwos.o 2>$O/su2.err
 echo "exit: $?"
 grep -vE "^$" $O/su2.err | head -8
@@ -23,16 +23,16 @@ echo
 echo "##### result #####"
 if [ -f $O/startupwos.o ]; then
   printf "HA=%s LO=%s   %s bytes  (prebuilt: 18/20, 3172 bytes)\n" \
-    "$(ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-    "$(ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+    "$(ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+    "$(ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
     "$(stat -c%s $O/startupwos.o)"
   echo "--- types ---"
-  ppc-morphos-readelf -r $O/startupwos.o 2>/dev/null | awk '/^0/{print $3}' | sort | uniq -c | tr '\n' ' '
+  ppc-warpos-readelf -r $O/startupwos.o 2>/dev/null | awk '/^0/{print $3}' | sort | uniq -c | tr '\n' ' '
   echo
   echo "--- symbols ---"
-  ppc-morphos-nm $O/startupwos.o 2>/dev/null | grep -E " [Tt] " | head -8
+  ppc-warpos-nm $O/startupwos.o 2>/dev/null | grep -E " [Tt] " | head -8
   echo "--- is the LR read before anything clobbers it? ---"
-  ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -S -o /tmp/su.s $G/startup/startupwos.c 2>/dev/null
+  ppc-warpos-gcc -O2 -mrelocatable -S -o /tmp/su.s $G/startup/startupwos.c 2>/dev/null
   awk '/^__start:/{f=1} f&&c<14{print "    " $0; c++}' /tmp/su.s
 fi
 

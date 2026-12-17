@@ -32,7 +32,7 @@ BU=/home/dennis/bu-ppc-install/bin
 S=/mnt/d/tmp/wos-libs/sdl
 B=/mnt/d/tmp/wos-libs/sdltest
 G=/gg/ppc-warpos
-LD=$BU/ppc-amigaos-ld
+LD=$BU/ppc-warpos-ld
 A=${1:-$G/newlib/lib/libSDL.a}
 
 cd $B

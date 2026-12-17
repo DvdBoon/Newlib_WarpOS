@@ -7,7 +7,7 @@ G=/mnt/d/tmp/gcctest
 C=/mnt/d/tmp/cxxtest
 V=/mnt/d/tmp/wosstart
 H=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 SPEC="-L$NL -L$L"
 CXXLIBS="-lstdc++ -lsupc++ -lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
 
@@ -24,11 +24,11 @@ cp $L/libsupc++.a $L/libsupc++.a.pre-externc
 cp $B/src/.libs/libstdc++.a $L/libstdc++.a
 cp $B/libsupc++/.libs/libsupc++.a $L/libsupc++.a
 for a in $L/libstdc++.a $L/libsupc++.a; do
-  ppc-morphos-strip --strip-debug $a && ppc-morphos-ranlib $a
+  ppc-warpos-strip --strip-debug $a && ppc-warpos-ranlib $a
   printf "  %-24s %s bytes after strip+ranlib\n" "$(basename $a)" "$(stat -c%s $a)"
 done
 echo "  --- the symbol survived the strip? ---"
-ppc-morphos-nm -A $L/libstdc++.a 2>/dev/null | grep -wE "U ioctl|U _?Z5ioctlimz" | sed 's/^/    /'
+ppc-warpos-nm -A $L/libstdc++.a 2>/dev/null | grep -wE "U ioctl|U _?Z5ioctlimz" | sed 's/^/    /'
 
 echo
 echo "##### 3. the filebuf program that could not link before #####"
@@ -43,7 +43,7 @@ int main ()
   return 0;
 }
 EOF
-ppc-morphos-g++ --specs=warpup -O2 -mrelocatable -c /tmp/fb.cpp -o /tmp/fb.o 2>/tmp/fb.err
+ppc-warpos-g++ -O2 -mrelocatable -c /tmp/fb.cpp -o /tmp/fb.o 2>/tmp/fb.err
 echo "  compile exit: $?   errors: $(grep -c 'error:' /tmp/fb.err)"
 rm -f /tmp/fbtest.exe
 $LD -s -o /tmp/fbtest.exe $V/wosstart68k.o $H/startupwos.o /tmp/fb.o \

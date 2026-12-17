@@ -42,7 +42,7 @@ for o in $LIBOBJ; do
   case "$o" in *.o) ;; *) continue ;; esac
   c="${o%.o}.c"
   [ -f "$c" ] || { printf "  missing source: %s\n" "$c"; continue; }
-  ppc-morphos-gcc --specs=warpup -O2 -I. -c "$c" -o "$o" >> $K/build.log 2>&1
+  ppc-warpos-gcc -O2 -I. -c "$c" -o "$o" >> $K/build.log 2>&1
   n=$((n+1))
 done
 printf "  compiled %s sources\n" "$n"
@@ -56,24 +56,24 @@ grep "warning:" $K/build.log | head -15 | sed 's/^/    /'
 
 echo
 echo "##### 6. archive #####"
-ppc-morphos-ar rcs libjpeg.a *.o 2>$K/ar.log
-ppc-morphos-ranlib libjpeg.a 2>>$K/ar.log
+ppc-warpos-ar rcs libjpeg.a *.o 2>$K/ar.log
+ppc-warpos-ranlib libjpeg.a 2>>$K/ar.log
 [ -s $K/ar.log ] && head -3 $K/ar.log | sed 's/^/    /'
 [ -f libjpeg.a ] || { echo "  NOT BUILT"; exit 1; }
 printf "  new: %s bytes (%s members)   installed 9d: %s bytes (%s members)\n" \
-  "$(stat -c%s libjpeg.a)" "$(ppc-morphos-ar t libjpeg.a | wc -l)" \
-  "$(stat -c%s $OLD)" "$(ppc-morphos-ar t $OLD | wc -l)"
+  "$(stat -c%s libjpeg.a)" "$(ppc-warpos-ar t libjpeg.a | wc -l)" \
+  "$(stat -c%s $OLD)" "$(ppc-warpos-ar t $OLD | wc -l)"
 printf "  new      HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r libjpeg.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libjpeg.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r libjpeg.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libjpeg.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 printf "  installed HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "##### 7. symbols: v10 against the installed 9d #####"
-ppc-morphos-nm libjpeg.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/new.sym
-ppc-morphos-nm $OLD      2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/old.sym
+ppc-warpos-nm libjpeg.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/new.sym
+ppc-warpos-nm $OLD      2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/old.sym
 printf "  v10: %s   9d: %s\n" "$(wc -l < $K/new.sym)" "$(wc -l < $K/old.sym)"
 echo "  --- in 9d but not v10 ---"
 comm -23 $K/old.sym $K/new.sym | head -20 | sed 's/^/    /'
@@ -88,7 +88,7 @@ for lib in libSDL_image libtiff; do
   a=/gg/ppc-warpos/newlib/lib/$lib.a
   [ -f "$a" ] || continue
   miss=0; n=0
-  for s in $(ppc-morphos-nm "$a" 2>/dev/null | awk '$1=="U" && $2 ~ /^jpeg_/{print $2}' | sort -u); do
+  for s in $(ppc-warpos-nm "$a" 2>/dev/null | awk '$1=="U" && $2 ~ /^jpeg_/{print $2}' | sort -u); do
     n=$((n+1)); grep -qx "$s" $K/new.sym || { printf "    %s MISSING %s\n" "$lib" "$s"; miss=$((miss+1)); }
   done
   printf "  %-16s needs %s jpeg symbols, absent from v10: %s\n" "$lib" "$n" "$miss"

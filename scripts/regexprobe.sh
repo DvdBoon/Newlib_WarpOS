@@ -13,7 +13,7 @@ W=/mnt/d/tmp/regexprobe
 rm -rf $W; mkdir -p $W
 
 DEFS='-DPACKAGE_NAME="newlib" -DPACKAGE_TARNAME="newlib" -DPACKAGE_VERSION="3.2.0" -DPACKAGE_BUGREPORT="" -DPACKAGE_URL=""'
-BASE='-fno-builtin -DMISSING_SYSCALL_NAMES -DHAVE_INIT_FINI --specs=warpup -O2 -mrelocatable -DMALLOC_PROVIDED'
+BASE='-fno-builtin -DMISSING_SYSCALL_NAMES -DHAVE_INIT_FINI -O2 -mrelocatable -DMALLOC_PROVIDED'
 
 echo "##### 1. is regex.h installed, and where on the path? #####"
 for d in /gg/ppc-warpos/newlib/include /gg/ppc-warpos/include /gg/include /gg/includestd; do
@@ -37,15 +37,15 @@ echo "##### 3. compile each one, warnings on #####"
 printf "  %-12s %7s  %6s  %8s  %s\n" file bytes errors warnings "HA/LO"
 tot=0
 for f in regcomp regexec regfree regerror collate; do
-  ( cd $B && ppc-morphos-gcc $DEFS -I. -I$P -I$S/newlib/libc/include $BASE \
+  ( cd $B && ppc-warpos-gcc $DEFS -I. -I$P -I$S/newlib/libc/include $BASE \
       -Wall -Wextra -c $P/$f.c -o $W/$f.o ) > $W/$f.log 2>&1
   sz=$([ -f $W/$f.o ] && stat -c%s $W/$f.o || echo 0)
   tot=$((tot+sz))
   printf "  %-12s %7s  %6s  %8s  %s/%s\n" "$f.c" \
     "$([ "$sz" = 0 ] && echo FAILED || echo $sz)" \
     "$(grep -c 'error:' $W/$f.log)" "$(grep -c 'warning:' $W/$f.log)" \
-    "$(ppc-morphos-readelf -r $W/$f.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-    "$(ppc-morphos-readelf -r $W/$f.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+    "$(ppc-warpos-readelf -r $W/$f.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+    "$(ppc-warpos-readelf -r $W/$f.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
   grep -E 'error:' $W/$f.log | head -4 | sed 's/^/        /'
 done
 printf "  total object bytes: %s\n" "$tot"
@@ -61,7 +61,7 @@ echo
 echo "##### 5. what they would need from elsewhere #####"
 cat $W/*.o > /dev/null 2>&1
 U=$(for f in regcomp regexec regfree regerror collate; do
-      [ -f $W/$f.o ] && ppc-morphos-nm --undefined-only $W/$f.o 2>/dev/null | awk '{print $NF}'
+      [ -f $W/$f.o ] && ppc-warpos-nm --undefined-only $W/$f.o 2>/dev/null | awk '{print $NF}'
     done | sort -u)
 printf "  undefined symbols across all of them (%s):\n" "$(printf '%s\n' "$U" | grep -c .)"
 printf '%s\n' "$U" | tr '\n' ' ' | fold -w 72 -s | sed 's/^/      /'
@@ -76,5 +76,5 @@ echo "##### 6. what they define, i.e. what the library would gain #####"
 for f in regcomp regexec regfree regerror collate; do
   [ -f $W/$f.o ] || continue
   printf "  %-12s %s\n" "$f.o" \
-    "$(ppc-morphos-nm --defined-only $W/$f.o 2>/dev/null | awk '$2=="T"{print $3}' | tr '\n' ' ')"
+    "$(ppc-warpos-nm --defined-only $W/$f.o 2>/dev/null | awk '$2=="T"{print $3}' | tr '\n' ' ')"
 done

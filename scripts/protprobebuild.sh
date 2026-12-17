@@ -7,7 +7,7 @@ B=/mnt/d/tmp/libgloss-ll-build
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 K=/mnt/d/tmp/protfix
 P=$K/patchlib
 T=/mnt/d/tmp/gcctest
@@ -17,7 +17,7 @@ cd $B || exit 1
 INC="-I. -I$S/libgloss -I$NB/targ-include -I$S/newlib/libc/include"
 
 echo "##### compile the probe #####"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -Wall -Wextra $INC \
+ppc-warpos-gcc -O2 -mrelocatable -Wall -Wextra $INC \
   -c $T/guardtest.c -o $K/guardtest.o > $K/c.log 2>&1
 printf "  exit %s  %s b  errors %s  warnings %s\n" "$?" \
   "$([ -f $K/guardtest.o ] && stat -c%s $K/guardtest.o || echo NONE)" \
@@ -26,14 +26,14 @@ grep -E 'error:|warning:' $K/c.log | head -8 | sed 's/^/    /'
 [ -f $K/guardtest.o ] || exit 1
 
 echo
-echo "##### link with ppc-amigaos-ld, patched -L FIRST #####"
+echo "##### link with ppc-warpos-ld, patched -L FIRST #####"
 $LD -s -o $K/guardtest.exe $V/wosstart68k.o $L/startupwos.o $K/guardtest.o \
    -L$P -L$NL -L$L -lgccwos -lglosswos -lcwos -lglosswos -lgccwos $L/end.o \
    -y chmod -y __set_prot -y __seterrno > $K/l.out 2> $K/l.err
 printf "  ld exit %s   %s b\n" "$?" \
   "$([ -f $K/guardtest.exe ] && stat -c%s $K/guardtest.exe || echo NONE)"
 grep -E "definition of (chmod|__set_prot|__seterrno)" $K/l.err $K/l.out 2>/dev/null \
-  | sed 's|.*/ppc-amigaos-ld: ||' | sed 's/^/    /'
+  | sed 's|.*/ppc-warpos-ld: ||' | sed 's/^/    /'
 
 echo
 echo "##### PROOF the patched archive is the one used #####"

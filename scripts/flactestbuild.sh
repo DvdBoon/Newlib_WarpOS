@@ -6,7 +6,7 @@ V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 K=$D/keep
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 cd $F || exit 1
 
 INCS="-I. -Iinclude -Isrc/libFLAC/include -Isrc/test_libFLAC/include -Isrc/test_libs_common/include -Isrc/share"
@@ -16,7 +16,7 @@ echo "##### 1. build the support libraries the test needs #####"
 for d in src/share/grabbag src/share/replaygain_analysis src/test_libs_common; do
   for c in $d/*.c; do
     [ -f "$c" ] || continue
-    ppc-morphos-gcc --specs=warpup -O2 $INCS -DHAVE_CONFIG_H -c "$c" -o "${c%.c}.o" >> $K/t.log 2>&1
+    ppc-warpos-gcc -O2 $INCS -DHAVE_CONFIG_H -c "$c" -o "${c%.c}.o" >> $K/t.log 2>&1
   done
   printf "  %-34s objects %s\n" "$d" "$(ls -1 $d/*.o 2>/dev/null | wc -l)"
 done
@@ -27,7 +27,7 @@ echo
 echo "##### 2. build the test itself #####"
 : > $K/t2.log
 for c in src/test_libFLAC/*.c; do
-  ppc-morphos-gcc --specs=warpup -O2 $INCS -DHAVE_CONFIG_H -c "$c" -o "${c%.c}.o" >> $K/t2.log 2>&1
+  ppc-warpos-gcc -O2 $INCS -DHAVE_CONFIG_H -c "$c" -o "${c%.c}.o" >> $K/t2.log 2>&1
 done
 printf "  objects %s of 12  errors %s  warnings %s\n" \
   "$(ls -1 src/test_libFLAC/*.o 2>/dev/null | wc -l)" \

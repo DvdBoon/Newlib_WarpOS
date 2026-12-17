@@ -8,7 +8,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-amigaos-ld
+LD=$BU/ppc-warpos-ld
 R=/mnt/d/tmp/Newlib_WarpOS-git
 T=$R/tests
 STAGE=/mnt/d/tmp/devnull2-lib
@@ -34,19 +34,19 @@ echo "  (non-zero exit BY DESIGN; expect exactly __stdiowin.o and open.o)"
 echo
 echo "=== 4. archive index guard ==="
 I=/mnt/d/tmp/devnull2-idx; rm -rf $I; mkdir -p $I
-( cd $I && $BU/ppc-amigaos-ar x "$R/libglosswos.a" )
-mem=$($BU/ppc-amigaos-ar t "$R/libglosswos.a" | wc -l)
-fmt=$(for f in $I/*; do $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null; done | grep -c 'file format')
+( cd $I && $BU/ppc-warpos-ar x "$R/libglosswos.a" )
+mem=$($BU/ppc-warpos-ar t "$R/libglosswos.a" | wc -l)
+fmt=$(for f in $I/*; do $BU/ppc-warpos-objdump -f "$f" 2>/dev/null; done | grep -c 'file format')
 bad=0
 for f in $I/*; do
-  $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
+  $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
     bad=$((bad+1)); echo "  NON-ELF $(basename $f)"; }
 done
 printf "  members %s, objdump read %s (equal?), non-ELF %s\n" "$mem" "$fmt" "$bad"
 [ "$mem" = "$fmt" ] && [ "$bad" = 0 ] || { echo "  STOP"; exit 1; }
 for s in __amigapath open rename; do
   printf "  index has 'T %-11s': %s\n" "$s" \
-    "$($BU/ppc-amigaos-nm --defined-only "$R/libglosswos.a" 2>/dev/null | grep -cw "T $s")"
+    "$($BU/ppc-warpos-nm --defined-only "$R/libglosswos.a" 2>/dev/null | grep -cw "T $s")"
 done
 
 echo
@@ -64,7 +64,7 @@ TAIL="-lm -lgccwos -lglosswos -lcwos -lglosswos -lgccwos /gg/ppc-warpos/lib/end.
 echo
 echo "=== 6. compile and link the two C tests ==="
 for n in devnulltest renametest; do
-  if ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -Wall -Wextra \
+  if ppc-warpos-gcc -O2 -mrelocatable -Wall -Wextra \
        -DLIBGLOSS_SIZE="\"$SZ bytes\"" -c "$T/$n.c" -o $n.o 2>$n.err; then
     printf "  %-12s.o %6s b, warnings %s\n" "$n" "$(stat -c%s $n.o)" "$(grep -ci warning $n.err)"
     grep -i warning $n.err | head -6 | sed 's/^/      /'

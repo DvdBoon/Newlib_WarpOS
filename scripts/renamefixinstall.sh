@@ -11,7 +11,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-amigaos-ld
+LD=$BU/ppc-warpos-ld
 R=/mnt/d/tmp/Newlib_WarpOS-git
 STAGE=/mnt/d/tmp/renamefix-lib
 W=/mnt/d/tmp/renamefix-build
@@ -21,27 +21,27 @@ A=$STAGE/libglosswos.a
 
 echo "=== 1. index check on the archive about to be installed ==="
 I=/mnt/d/tmp/renamefix-inst-idx; rm -rf $I; mkdir -p $I
-( cd $I && $BU/ppc-amigaos-ar x "$A" )
-mem=$($BU/ppc-amigaos-ar t "$A" | wc -l)
-fmt=$(for f in $I/*; do $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null; done | grep -c 'file format')
+( cd $I && $BU/ppc-warpos-ar x "$A" )
+mem=$($BU/ppc-warpos-ar t "$A" | wc -l)
+fmt=$(for f in $I/*; do $BU/ppc-warpos-objdump -f "$f" 2>/dev/null; done | grep -c 'file format')
 bad=0
 for f in $I/*; do
-  $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
+  $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
     bad=$((bad+1)); echo "  NON-ELF $(basename $f)"; }
 done
 printf "  members %s, objdump read %s (must be equal), non-ELF %s\n" "$mem" "$fmt" "$bad"
 [ "$mem" = "$fmt" ] || { echo "  STOP: objdump could not read every member"; exit 1; }
 for s in rename open fstat close fsync isatty; do
   printf "  index has 'T %-7s': %s\n" "$s" \
-    "$($BU/ppc-amigaos-nm --defined-only "$A" 2>/dev/null | grep -cw "T $s")"
+    "$($BU/ppc-warpos-nm --defined-only "$A" 2>/dev/null | grep -cw "T $s")"
 done
 
 echo
 echo "=== 2. is the index COMPLETE?  patched ranlib on a copy must add nothing ==="
 cp "$A" /mnt/d/tmp/renamefix-idxtest.a
-before=$($BU/ppc-amigaos-nm --print-armap /mnt/d/tmp/renamefix-idxtest.a 2>/dev/null | grep -c ' in ')
-$BU/ppc-amigaos-ranlib /mnt/d/tmp/renamefix-idxtest.a
-after=$($BU/ppc-amigaos-nm --print-armap /mnt/d/tmp/renamefix-idxtest.a 2>/dev/null | grep -c ' in ')
+before=$($BU/ppc-warpos-nm --print-armap /mnt/d/tmp/renamefix-idxtest.a 2>/dev/null | grep -c ' in ')
+$BU/ppc-warpos-ranlib /mnt/d/tmp/renamefix-idxtest.a
+after=$($BU/ppc-warpos-nm --print-armap /mnt/d/tmp/renamefix-idxtest.a 2>/dev/null | grep -c ' in ')
 printf "  armap symbols before %s, after a patched ranlib %s\n" "$before" "$after"
 [ "$before" = "$after" ] || { echo "  STOP: the index was INCOMPLETE"; exit 1; }
 

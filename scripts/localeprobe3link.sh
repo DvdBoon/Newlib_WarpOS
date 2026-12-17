@@ -7,7 +7,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-amigaos-ld
+LD=$BU/ppc-warpos-ld
 R=/mnt/d/tmp/Newlib_WarpOS-git
 T=$R/tests
 STAGE=/mnt/d/tmp/localefix-lib
@@ -21,8 +21,8 @@ cp "$R/libcwos.a" "$STAGE/libcwos.a" || exit 1
 SZ=$(stat -c%s $STAGE/libcwos.a)
 printf "  %s  %s b\n" "$STAGE/libcwos.a" "$SZ"
 printf "  symbols in the index: setlocale=%s __loadlocale=%s\n" \
-  "$($BU/ppc-amigaos-nm --defined-only $STAGE/libcwos.a 2>/dev/null | grep -cw 'T setlocale')" \
-  "$($BU/ppc-amigaos-nm --defined-only $STAGE/libcwos.a 2>/dev/null | grep -cw 'T __loadlocale')"
+  "$($BU/ppc-warpos-nm --defined-only $STAGE/libcwos.a 2>/dev/null | grep -cw 'T setlocale')" \
+  "$($BU/ppc-warpos-nm --defined-only $STAGE/libcwos.a 2>/dev/null | grep -cw 'T __loadlocale')"
 
 mkdir -p "$W"; cd "$W" || exit 1
 LIBS="-L$STAGE -L$B -L/gg/ppc-warpos/newlib/lib -L/gg/ppc-warpos/lib"
@@ -31,7 +31,7 @@ TAIL="-lm -lgccwos -lglosswos -lcwos -lglosswos -lgccwos /gg/ppc-warpos/lib/end.
 
 echo
 echo "=== 2. localeprobe3.exe ==="
-if ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -Wall -Wextra \
+if ppc-warpos-gcc -O2 -mrelocatable -Wall -Wextra \
      -DLIBGLOSS_SIZE="\"libc $SZ b\"" -c "$T/localeprobe3.c" -o lp3.o 2>lp3.err; then
   printf "  lp3.o %s b, warnings %s\n" "$(stat -c%s lp3.o)" "$(grep -ci warning lp3.err)"
 else

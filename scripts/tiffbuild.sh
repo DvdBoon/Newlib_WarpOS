@@ -35,7 +35,7 @@ for c in $SRC; do
   case "$c" in *.c) ;; *) continue ;; esac
   case "$c" in tif_win32.c) skipped="$skipped $c"; continue ;; esac
   [ -f "$c" ] || { skipped="$skipped $c(absent)"; continue; }
-  ppc-morphos-gcc --specs=warpup -O2 -I. -c "$c" -o "${c%.c}.o" >> $K/build.log 2>&1
+  ppc-warpos-gcc -O2 -I. -c "$c" -o "${c%.c}.o" >> $K/build.log 2>&1
   n=$((n+1))
 done
 printf "  compiled %s, skipped:%s\n" "$n" "${skipped:- none}"
@@ -50,22 +50,22 @@ grep "warning:" $K/build.log | head -15 | sed 's/^/    /'
 echo
 echo "##### 4. archive #####"
 [ "$(ls -1 *.o 2>/dev/null | wc -l)" = "0" ] && { echo "  nothing compiled"; exit 1; }
-ppc-morphos-ar rcs libtiff.a *.o 2>$K/ar.log
-ppc-morphos-ranlib libtiff.a 2>>$K/ar.log
+ppc-warpos-ar rcs libtiff.a *.o 2>$K/ar.log
+ppc-warpos-ranlib libtiff.a 2>>$K/ar.log
 [ -s $K/ar.log ] && head -3 $K/ar.log | sed 's/^/    /'
-printf "  new 4.7.2: %s bytes, %s members\n" "$(stat -c%s libtiff.a)" "$(ppc-morphos-ar t libtiff.a | wc -l)"
-printf "  old 4.1.0: %s bytes, %s members\n" "$(stat -c%s $OLD)" "$(ppc-morphos-ar t $OLD | wc -l)"
+printf "  new 4.7.2: %s bytes, %s members\n" "$(stat -c%s libtiff.a)" "$(ppc-warpos-ar t libtiff.a | wc -l)"
+printf "  old 4.1.0: %s bytes, %s members\n" "$(stat -c%s $OLD)" "$(ppc-warpos-ar t $OLD | wc -l)"
 printf "  new      HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r libtiff.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libtiff.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r libtiff.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libtiff.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 printf "  installed HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "##### 5. symbols #####"
-ppc-morphos-nm libtiff.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/new.sym
-ppc-morphos-nm $OLD      2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/old.sym
+ppc-warpos-nm libtiff.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/new.sym
+ppc-warpos-nm $OLD      2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/old.sym
 printf "  4.7.2: %s   4.1.0: %s\n" "$(wc -l < $K/new.sym)" "$(wc -l < $K/old.sym)"
 echo "  --- in 4.1.0 but not 4.7.2 ---"
 comm -23 $K/old.sym $K/new.sym | head -25 | sed 's/^/    /'
@@ -77,15 +77,15 @@ printf "    count: %s\n" "$(comm -13 $K/old.sym $K/new.sym | wc -l)"
 echo
 echo "##### 6. does it reference the jpeg and zlib we installed? #####"
 printf "  jpeg_* needed: %s\n" \
-  "$(ppc-morphos-nm libtiff.a 2>/dev/null | awk '$1=="U" && $2 ~ /^jpeg_/{print $2}' | sort -u | wc -l)"
+  "$(ppc-warpos-nm libtiff.a 2>/dev/null | awk '$1=="U" && $2 ~ /^jpeg_/{print $2}' | sort -u | wc -l)"
 printf "  zlib needed:   %s\n" \
-  "$(ppc-morphos-nm libtiff.a 2>/dev/null | awk '$1=="U" && $2 ~ /^(deflate|inflate|crc32|adler32)/{print $2}' | sort -u | tr '\n' ' ')"
+  "$(ppc-warpos-nm libtiff.a 2>/dev/null | awk '$1=="U" && $2 ~ /^(deflate|inflate|crc32|adler32)/{print $2}' | sort -u | tr '\n' ' ')"
 
 echo
 echo "##### 7. libSDL_image still resolves? #####"
 a=/gg/ppc-warpos/newlib/lib/libSDL_image.a
 miss=0; n=0
-for s in $(ppc-morphos-nm "$a" 2>/dev/null | awk '$1=="U" && $2 ~ /^TIFF/{print $2}' | sort -u); do
+for s in $(ppc-warpos-nm "$a" 2>/dev/null | awk '$1=="U" && $2 ~ /^TIFF/{print $2}' | sort -u); do
   n=$((n+1)); grep -qx "$s" $K/new.sym || { printf "    MISSING %s\n" "$s"; miss=$((miss+1)); }
 done
 printf "  libSDL_image needs %s TIFF symbols, absent from 4.7.2: %s\n" "$n" "$miss"

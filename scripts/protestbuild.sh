@@ -4,11 +4,11 @@ G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 1. compile #####"
 rm -f $G/protest.o $G/protest.exe
-ppc-morphos-gcc --specs=warpup -O2 -Wall -c $G/protest.c -o $G/protest.o 2> $G/protest.log
+ppc-warpos-gcc -O2 -Wall -c $G/protest.c -o $G/protest.o 2> $G/protest.log
 printf "  object: %s   errors %s   warnings %s\n" \
   "$([ -f $G/protest.o ] && stat -c%s $G/protest.o || echo NONE)" \
   "$(grep -c 'error:' $G/protest.log)" "$(grep -c 'warning:' $G/protest.log)"
@@ -17,7 +17,7 @@ grep -E "error:|warning:" $G/protest.log | head -10 | sed 's/^/    /'
 
 echo
 echo "##### 2. which libgloss functions it pulls in #####"
-ppc-morphos-nm $G/protest.o | awk '$1=="U"{printf "  %s\n", $2}' | sort \
+ppc-warpos-nm $G/protest.o | awk '$1=="U"{printf "  %s\n", $2}' | sort \
   | grep -E "chmod|stat|open|access|fopen|remove|close|write|flush" | sed 's/^/  /'
 
 echo
@@ -35,7 +35,7 @@ echo "##### 4. confirm it resolved against the INSTALLED libgloss #####"
 printf "  libglosswos.a in use: %s (%s bytes)\n" \
   "$NL/libglosswos.a" "$(stat -c%s $NL/libglosswos.a 2>/dev/null)"
 printf "  chmod defined there: %s\n" \
-  "$(ppc-morphos-nm $NL/libglosswos.a 2>/dev/null | awk '$2=="T" && $3=="chmod"{print "yes"}' | head -1)"
+  "$(ppc-warpos-nm $NL/libglosswos.a 2>/dev/null | awk '$2=="T" && $3=="chmod"{print "yes"}' | head -1)"
 
 echo
 echo "##### 5. deliver #####"

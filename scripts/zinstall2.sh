@@ -7,7 +7,7 @@ V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
 INC=/gg/ppc-warpos/include
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 
 echo "##### 1. the tree holds variant B, the one I verified #####"
 if cmp -s $Z/libz.a $K/B.a; then echo "  confirmed identical to B.a"; else echo "  NOT B - stopping"; exit 1; fi
@@ -16,11 +16,11 @@ printf "  zconf.h line 450: %s\n" "$(sed -n '450p' $Z/zconf.h)"
 
 echo
 echo "##### 2. strip --strip-debug #####"
-ppc-morphos-nm $Z/libz.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"{print $2" "$3}' | sort -u > $K/pre.glob
+ppc-warpos-nm $Z/libz.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"{print $2" "$3}' | sort -u > $K/pre.glob
 cp $Z/libz.a $K/S.a
-ppc-morphos-strip --strip-debug $K/S.a 2>$K/strip.err
-ppc-morphos-ranlib $K/S.a 2>>$K/strip.err
-ppc-morphos-nm $K/S.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"{print $2" "$3}' | sort -u > $K/post.glob
+ppc-warpos-strip --strip-debug $K/S.a 2>$K/strip.err
+ppc-warpos-ranlib $K/S.a 2>>$K/strip.err
+ppc-warpos-nm $K/S.a 2>/dev/null | awk '$2=="T"||$2=="D"||$2=="B"||$2=="R"{print $2" "$3}' | sort -u > $K/post.glob
 printf "  %s -> %s bytes   globals %s -> %s   lost %s\n" \
   "$(stat -c%s $Z/libz.a)" "$(stat -c%s $K/S.a)" \
   "$(wc -l < $K/pre.glob)" "$(wc -l < $K/post.glob)" \
@@ -38,18 +38,18 @@ cp $Z/zlib.h  $INC/zlib.h
 cp $Z/zconf.h $INC/zconf.h
 ls -l $NL/libz.a* $INC/zlib.h* $INC/zconf.h* 2>/dev/null | awk '{printf "    %-46s %8s\n",$NF,$5}'
 printf "  installed HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r $NL/libz.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $NL/libz.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $NL/libz.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $NL/libz.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 printf "  installed header: %s\n" "$(grep '#define ZLIB_VERSION' $INC/zlib.h)"
 
 echo
 echo "##### 4. rebuild the test from the INSTALLED header and archive only #####"
-ppc-morphos-gcc --specs=warpup -O2 -c $G/ztest.c -o $K/zt.o 2>$K/zt.log
+ppc-warpos-gcc -O2 -c $G/ztest.c -o $K/zt.o 2>$K/zt.log
 printf "  compile exit: %s   errors: %s   warnings: %s\n" "$?" \
   "$(grep -c 'error:' $K/zt.log)" "$(grep -c 'warning:' $K/zt.log)"
 grep -E "error:|warning:" $K/zt.log | head -5 | sed 's/^/    /'
 echo "  --- which zlib.h, with no -I of my own? ---"
-ppc-morphos-gcc --specs=warpup -O2 -E $G/ztest.c 2>/dev/null \
+ppc-warpos-gcc -O2 -E $G/ztest.c 2>/dev/null \
   | grep -oE '"[^"]*zlib\.h"' | sort -u | sed 's/^/    /'
 $LD -s -o $K/zt.exe $V/wosstart68k.o $L/startupwos.o $K/zt.o \
    -L$NL -L$L -lz -lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos $L/end.o \

@@ -23,7 +23,7 @@ rm -f *.o libpng.a
 : > $K/build.log
 for o in $OBJS; do
   c="${o%.o}.c"
-  ppc-morphos-gcc --specs=warpup -O2 -I. -c "$c" -o "$o" >> $K/build.log 2>&1
+  ppc-warpos-gcc -O2 -I. -c "$c" -o "$o" >> $K/build.log 2>&1
 done
 printf "  objects produced: %s of 15\n" "$(ls -1 *.o 2>/dev/null | wc -l)"
 printf "  errors: %s   warnings: %s\n" \
@@ -35,22 +35,22 @@ grep "warning:" $K/build.log | head -20 | sed 's/^/    /'
 
 echo
 echo "##### 4. archive it #####"
-ppc-morphos-ar rcs libpng.a $OBJS 2>$K/ar.log
-ppc-morphos-ranlib libpng.a 2>>$K/ar.log
+ppc-warpos-ar rcs libpng.a $OBJS 2>$K/ar.log
+ppc-warpos-ranlib libpng.a 2>>$K/ar.log
 [ -s $K/ar.log ] && head -5 $K/ar.log | sed 's/^/    /'
 if [ ! -f libpng.a ]; then echo "  NOT BUILT"; exit 1; fi
 printf "  new: %s bytes   installed: %s bytes\n" "$(stat -c%s libpng.a)" "$(stat -c%s $OLD)"
 printf "  new      HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r libpng.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libpng.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r libpng.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libpng.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 printf "  installed HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "##### 5. exported symbols, new against installed 1.6.37 #####"
-ppc-morphos-nm libpng.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/new.sym
-ppc-morphos-nm $OLD     2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/old.sym
+ppc-warpos-nm libpng.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/new.sym
+ppc-warpos-nm $OLD     2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/old.sym
 printf "  new: %s   installed: %s\n" "$(wc -l < $K/new.sym)" "$(wc -l < $K/old.sym)"
 echo "  --- in 1.6.37 but NOT in 1.6.59 (would break existing users) ---"
 comm -23 $K/old.sym $K/new.sym | sed 's/^/    /'
@@ -65,5 +65,5 @@ echo
 echo "##### 6. does it reference the zlib we installed? #####"
 for f in png.o pngrutil.o pngwutil.o; do
   printf "  %-14s undefined z* symbols: %s\n" "$f" \
-    "$(ppc-morphos-nm $f 2>/dev/null | awk '$1=="U" && $2 ~ /^(deflate|inflate|crc32|adler32|zlib|z)/ {print $2}' | tr '\n' ' ')"
+    "$(ppc-warpos-nm $f 2>/dev/null | awk '$1=="U" && $2 ~ /^(deflate|inflate|crc32|adler32|zlib|z)/ {print $2}' | tr '\n' ' ')"
 done

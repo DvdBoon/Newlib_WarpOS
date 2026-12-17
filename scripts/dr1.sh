@@ -7,7 +7,7 @@ LG=/mnt/d/tmp/libgcc-rel-build
 G=/mnt/d/tmp/gcctest
 V=/mnt/d/tmp/wosstart
 S=/mnt/d/tmp/hellotest
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 SPEC="-L/gg/ppc-warpos/newlib/lib -L/gg/ppc-warpos/lib"
 LIBS="-lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
 
@@ -21,27 +21,27 @@ diff -u $SRC/gthr-morphos.c.pre-drift $SRC/gthr-morphos.c | sed 's/^/  /'
 echo
 echo "##### 3. compile #####"
 cp $SRC/gthr-morphos.c $O/fixed/
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable \
+ppc-warpos-gcc -O2 -mrelocatable \
   -I$O/fixed -I/gg/os-include -I/gg/ppc-warpos/newlib/include \
   -c $O/fixed/gthr-morphos.c -o $O/fixed/gthr-morphos.o > $O/fixed/c3.log 2>&1
 echo "  exit: $?   errors: $(grep -c 'error:' $O/fixed/c3.log)"
 grep -E "error:|warning:" $O/fixed/c3.log | head -5 | sed 's/^/    /'
 printf "  object %s bytes  HA=%s LO=%s  externals: %s\n" \
   "$(stat -c%s $O/fixed/gthr-morphos.o)" \
-  "$(ppc-morphos-readelf -r $O/fixed/gthr-morphos.o | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $O/fixed/gthr-morphos.o | grep -c R_PPC_ADDR16_LO)" \
-  "$(ppc-morphos-nm $O/fixed/gthr-morphos.o | grep ' U ' | awk '{print $2}' | tr '\n' ' ')"
+  "$(ppc-warpos-readelf -r $O/fixed/gthr-morphos.o | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $O/fixed/gthr-morphos.o | grep -c R_PPC_ADDR16_LO)" \
+  "$(ppc-warpos-nm $O/fixed/gthr-morphos.o | grep ' U ' | awk '{print $2}' | tr '\n' ' ')"
 
 echo
 echo "##### 4. into both archives, stripped #####"
 cp $O/fixed/gthr-morphos.o $O/gthr-morphos.o
-ppc-morphos-ar r $WL/libgccwos.a $O/gthr-morphos.o && ppc-morphos-ranlib $WL/libgccwos.a
-ppc-morphos-ar r $LG/libgcc.a    $O/gthr-morphos.o && ppc-morphos-ranlib $LG/libgcc.a
-ppc-morphos-strip --strip-debug $WL/libgccwos.a; ppc-morphos-ranlib $WL/libgccwos.a
+ppc-warpos-ar r $WL/libgccwos.a $O/gthr-morphos.o && ppc-warpos-ranlib $WL/libgccwos.a
+ppc-warpos-ar r $LG/libgcc.a    $O/gthr-morphos.o && ppc-warpos-ranlib $LG/libgcc.a
+ppc-warpos-strip --strip-debug $WL/libgccwos.a; ppc-warpos-ranlib $WL/libgccwos.a
 printf "  libgccwos.a %s bytes  members=%s  HA=%s LO=%s\n" "$(stat -c%s $WL/libgccwos.a)" \
-  "$(ppc-morphos-ar t $WL/libgccwos.a | wc -l)" \
-  "$(ppc-morphos-readelf -r $WL/libgccwos.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $WL/libgccwos.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-ar t $WL/libgccwos.a | wc -l)" \
+  "$(ppc-warpos-readelf -r $WL/libgccwos.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $WL/libgccwos.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "##### 5. relink the timeout test and deliver #####"

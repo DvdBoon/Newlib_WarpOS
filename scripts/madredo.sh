@@ -28,11 +28,11 @@ printf "  installed declares: %s\n" \
 echo
 echo "##### 3. does it compile now, with no -D flags at all? #####"
 printf '#include <mad.h>\nmad_fixed_t f(mad_fixed_t a, mad_fixed_t b){ return mad_f_mul(a,b); }\n' > /tmp/mz.c
-ppc-morphos-gcc --specs=warpup -O2 -I$M -c /tmp/mz.c -o /tmp/mz.o 2>/tmp/mz.log
+ppc-warpos-gcc -O2 -I$M -c /tmp/mz.c -o /tmp/mz.o 2>/tmp/mz.log
 printf "  %s\n" "$([ -f /tmp/mz.o ] && echo compiles || echo FAILS)"
 grep -m2 error /tmp/mz.log | sed 's/^/    /'
 printf "  and it used PowerPC asm: mulhw/mullw count %s\n" \
-  "$(ppc-morphos-objdump -d /tmp/mz.o 2>/dev/null | grep -cE 'mulhw|mullw')"
+  "$(ppc-warpos-objdump -d /tmp/mz.o 2>/dev/null | grep -cE 'mulhw|mullw')"
 
 echo
 echo "##### 4. rebuild the library with OPT_SPEED to match #####"
@@ -41,26 +41,26 @@ sed -i 's|^#define OPT_ACCURACY 1$|#undef OPT_ACCURACY|' config.h
 sed -i 's|^#undef OPT_SPEED$|#define OPT_SPEED 1|' config.h
 printf "  config.h now: %s\n" "$(grep -E '^#define OPT_|^#undef OPT_' config.h | tr '\n' ' ')"
 printf '#include "config.h"\nchar a[OPT_SPEED == 1 ? 1 : -1];\n#ifdef OPT_ACCURACY\nchar b[-1];\n#endif\n' > /tmp/mo2.c
-ppc-morphos-gcc --specs=warpup -I. -c /tmp/mo2.c -o /tmp/mo2.o 2>/tmp/mo2.log
+ppc-warpos-gcc -I. -c /tmp/mo2.c -o /tmp/mo2.o 2>/tmp/mo2.log
 printf "  OPT_SPEED=1 and OPT_ACCURACY undefined: %s\n" \
   "$([ -f /tmp/mo2.o ] && echo CONFIRMED || echo NO)"
 rm -f *.o libmad.a
 : > $K/build2.log
 for c in *.c; do
   case "$c" in minimad.c) continue ;; esac
-  ppc-morphos-gcc --specs=warpup -O2 -I. -DHAVE_CONFIG_H -DFPM_PPC \
+  ppc-warpos-gcc -O2 -I. -DHAVE_CONFIG_H -DFPM_PPC \
     -c "$c" -o "${c%.c}.o" >> $K/build2.log 2>&1
 done
 printf "  objects %s, errors %s, warnings %s\n" "$(ls -1 *.o | wc -l)" \
   "$(grep -c 'error:' $K/build2.log)" "$(grep -c 'warning:' $K/build2.log)"
 grep -E "error:|warning:" $K/build2.log | head -8 | sed 's/^/    /'
-ppc-morphos-ar rcs libmad.a *.o 2>/dev/null
-ppc-morphos-ranlib libmad.a 2>/dev/null
+ppc-warpos-ar rcs libmad.a *.o 2>/dev/null
+ppc-warpos-ranlib libmad.a 2>/dev/null
 printf "  libmad.a %s bytes  HA=%s LO=%s  T=%s  (installed %s bytes)\n" \
   "$(stat -c%s libmad.a)" \
-  "$(ppc-morphos-readelf -r libmad.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libmad.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
-  "$(ppc-morphos-nm libmad.a 2>/dev/null | awk '$2=="T"' | wc -l)" \
+  "$(ppc-warpos-readelf -r libmad.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libmad.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)" \
+  "$(ppc-warpos-nm libmad.a 2>/dev/null | awk '$2=="T"' | wc -l)" \
   "$(stat -c%s /gg/ppc-warpos/newlib/lib/libmad.a)"
 
 echo

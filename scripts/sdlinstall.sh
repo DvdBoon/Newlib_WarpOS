@@ -16,12 +16,12 @@ echo
 echo "=== 2. install the new archive ==="
 cp $NEW $L/libSDL.a
 printf "  %-32s %7s b  %s members  HA %s LO %s\n" "installed libSDL.a" "$(stat -c%s $L/libSDL.a)" \
-  "$($BU/ppc-amigaos-ar t $L/libSDL.a | wc -l)" \
-  "$($BU/ppc-amigaos-objdump -r $L/libSDL.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$($BU/ppc-amigaos-objdump -r $L/libSDL.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$($BU/ppc-warpos-ar t $L/libSDL.a | wc -l)" \
+  "$($BU/ppc-warpos-objdump -r $L/libSDL.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$($BU/ppc-warpos-objdump -r $L/libSDL.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 printf "  identical to the built archive: %s\n" "$(cmp -s $NEW $L/libSDL.a && echo yes || echo NO)"
 printf "  member formats: %s\n" \
-  "$($BU/ppc-amigaos-objdump -f $L/libSDL.a 2>/dev/null | grep -oE 'file format [a-z0-9-]+' | sort | uniq -c | tr '\n' ' ')"
+  "$($BU/ppc-warpos-objdump -f $L/libSDL.a 2>/dev/null | grep -oE 'file format [a-z0-9-]+' | sort | uniq -c | tr '\n' ' ')"
 
 echo
 echo "=== 3. remove libSDL_wos.a ==="
@@ -31,7 +31,7 @@ printf "  libSDL_wos.a present: %s\n" "$([ -f $L/libSDL_wos.a ] && echo STILL TH
 echo
 echo "=== 4. the three 68k symbols in the installed index ==="
 for s in GetMessages68k InputHandler Wait68k; do
-  printf "  %-18s %s\n" "$s" "$($BU/ppc-amigaos-nm --print-armap $L/libSDL.a 2>/dev/null | grep -E "^$s in " | head -1)"
+  printf "  %-18s %s\n" "$s" "$($BU/ppc-warpos-nm --print-armap $L/libSDL.a 2>/dev/null | grep -E "^$s in " | head -1)"
 done
 
 echo

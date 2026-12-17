@@ -8,7 +8,7 @@ S=/mnt/d/tmp/hellotest
 D=/mnt/d/tmp/diagtest
 C=/mnt/d/tmp/cxxtest
 LG=/mnt/d/tmp/libgcc-rel-build
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 SPEC="-L/gg/ppc-warpos/newlib/lib -L/gg/ppc-warpos/lib"
 LIBS="-lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
 CXXLIBS="-lstdc++ -lsupc++ -lgccwos -lm -lglosswos -lcwos -lglosswos -lgccwos"
@@ -16,19 +16,19 @@ END=/gg/ppc-warpos/lib/end.o
 
 echo "##### 1. put the fixed object into libgccwos.a (and the build copy) #####"
 cp $O/fixed/gthr-morphos.o $O/gthr-morphos.o
-ppc-morphos-ar r $WL/libgccwos.a $O/gthr-morphos.o && echo "  ar into installed: ok"
-ppc-morphos-ranlib $WL/libgccwos.a
-ppc-morphos-ar r $LG/libgcc.a $O/gthr-morphos.o && echo "  ar into build copy: ok"
-ppc-morphos-ranlib $LG/libgcc.a
-ppc-morphos-strip --strip-debug $WL/libgccwos.a; ppc-morphos-ranlib $WL/libgccwos.a
+ppc-warpos-ar r $WL/libgccwos.a $O/gthr-morphos.o && echo "  ar into installed: ok"
+ppc-warpos-ranlib $WL/libgccwos.a
+ppc-warpos-ar r $LG/libgcc.a $O/gthr-morphos.o && echo "  ar into build copy: ok"
+ppc-warpos-ranlib $LG/libgcc.a
+ppc-warpos-strip --strip-debug $WL/libgccwos.a; ppc-warpos-ranlib $WL/libgccwos.a
 printf "  libgccwos.a: %s bytes  members=%s  HA=%s LO=%s\n" "$(stat -c%s $WL/libgccwos.a)" \
-  "$(ppc-morphos-ar t $WL/libgccwos.a | wc -l)" \
-  "$(ppc-morphos-readelf -r $WL/libgccwos.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $WL/libgccwos.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-ar t $WL/libgccwos.a | wc -l)" \
+  "$(ppc-warpos-readelf -r $WL/libgccwos.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $WL/libgccwos.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "##### 2. compile and link the C timeout test #####"
-ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -c $G/tmoc.c -o $G/tmoc.o 2>&1 | head -5
+ppc-warpos-gcc -O2 -mrelocatable -c $G/tmoc.c -o $G/tmoc.o 2>&1 | head -5
 echo "  compile exit: $?"
 rm -f $G/tmoc.exe
 $LD -s -o $G/tmoc.exe $V/wosstart68k.o $S/startupwos.o $G/tmoc.o $SPEC $LIBS $END \

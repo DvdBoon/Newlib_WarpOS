@@ -31,7 +31,7 @@ echo
 echo
 echo "##### 2. prove the values, as the libtiff lesson requires #####"
 printf '#include "config.h"\nchar a[WORDS_BIGENDIAN == 1 ? 1 : -1];\nchar b[SIZEOF_INT == 4 ? 1 : -1];\nchar c[SIZEOF_LONG == 4 ? 1 : -1];\nchar d[SIZEOF_LONG_LONG == 8 ? 1 : -1];\nchar e[OPT_ACCURACY == 1 ? 1 : -1];\n' > /tmp/mc.c
-ppc-morphos-gcc --specs=warpup -I. -c /tmp/mc.c -o /tmp/mc.o 2>/tmp/mc.log
+ppc-warpos-gcc -I. -c /tmp/mc.c -o /tmp/mc.o 2>/tmp/mc.log
 if [ -f /tmp/mc.o ]; then
   echo "  WORDS_BIGENDIAN=1 SIZEOF_INT=4 SIZEOF_LONG=4 SIZEOF_LONG_LONG=8 OPT_ACCURACY=1: ALL HOLD"
 else
@@ -39,7 +39,7 @@ else
 fi
 echo "  --- and that sizeof really is what config.h claims ---"
 printf '#include <stdio.h>\nchar a[sizeof(int)==4?1:-1];\nchar b[sizeof(long)==4?1:-1];\nchar c[sizeof(long long)==8?1:-1];\n' > /tmp/sz3.c
-ppc-morphos-gcc --specs=warpup -c /tmp/sz3.c -o /tmp/sz3.o 2>/dev/null
+ppc-warpos-gcc -c /tmp/sz3.c -o /tmp/sz3.o 2>/dev/null
 printf "  compiler agrees: %s\n" "$([ -f /tmp/sz3.o ] && echo yes || echo NO)"
 
 echo
@@ -49,7 +49,7 @@ rm -f *.o libmad.a
 n=0
 for c in *.c; do
   case "$c" in minimad.c) continue ;; esac
-  ppc-morphos-gcc --specs=warpup -O2 -I. -DHAVE_CONFIG_H -DFPM_PPC \
+  ppc-warpos-gcc -O2 -I. -DHAVE_CONFIG_H -DFPM_PPC \
     -c "$c" -o "${c%.c}.o" >> $K/build.log 2>&1
   n=$((n+1))
 done
@@ -62,41 +62,41 @@ grep "warning:" $K/build.log | head -10 | sed 's/^/    /'
 echo
 echo "##### 4. did the PowerPC assembly actually get used? #####"
 printf "  mulhw/mullw in synth.o: %s   layer3.o: %s   fixed.o: %s\n" \
-  "$(ppc-morphos-objdump -d synth.o 2>/dev/null | grep -cE 'mulhw|mullw')" \
-  "$(ppc-morphos-objdump -d layer3.o 2>/dev/null | grep -cE 'mulhw|mullw')" \
-  "$(ppc-morphos-objdump -d fixed.o 2>/dev/null | grep -cE 'mulhw|mullw')"
+  "$(ppc-warpos-objdump -d synth.o 2>/dev/null | grep -cE 'mulhw|mullw')" \
+  "$(ppc-warpos-objdump -d layer3.o 2>/dev/null | grep -cE 'mulhw|mullw')" \
+  "$(ppc-warpos-objdump -d fixed.o 2>/dev/null | grep -cE 'mulhw|mullw')"
 printf "  rotrwi/insrwi (the OPT_ACCURACY scale64 path) in synth.o: %s\n" \
-  "$(ppc-morphos-objdump -d synth.o 2>/dev/null | grep -cE 'rotrwi|rlwinm|insrwi|rlwimi')"
+  "$(ppc-warpos-objdump -d synth.o 2>/dev/null | grep -cE 'rotrwi|rlwinm|insrwi|rlwimi')"
 
 echo
 echo "##### 5. archive and compare #####"
-ppc-morphos-ar rcs libmad.a *.o 2>/dev/null
-ppc-morphos-ranlib libmad.a 2>/dev/null
+ppc-warpos-ar rcs libmad.a *.o 2>/dev/null
+ppc-warpos-ranlib libmad.a 2>/dev/null
 printf "  new: %s bytes (%s members)   installed: %s bytes (%s members)\n" \
-  "$(stat -c%s libmad.a)" "$(ppc-morphos-ar t libmad.a | wc -l)" \
-  "$(stat -c%s $OLD)" "$(ppc-morphos-ar t $OLD | wc -l)"
+  "$(stat -c%s libmad.a)" "$(ppc-warpos-ar t libmad.a | wc -l)" \
+  "$(stat -c%s $OLD)" "$(ppc-warpos-ar t $OLD | wc -l)"
 printf "  new      HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r libmad.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libmad.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r libmad.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libmad.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 printf "  installed HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
-ppc-morphos-nm libmad.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/new.sym
-ppc-morphos-nm $OLD     2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/old.sym
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+ppc-warpos-nm libmad.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/new.sym
+ppc-warpos-nm $OLD     2>/dev/null | awk '$2=="T"{print $3}' | sort -u > $K/old.sym
 printf "  symbols new %s, installed %s, lost %s, added %s\n" \
   "$(wc -l < $K/new.sym)" "$(wc -l < $K/old.sym)" \
   "$(comm -23 $K/old.sym $K/new.sym | wc -l)" "$(comm -13 $K/old.sym $K/new.sym | wc -l)"
 comm -3 $K/old.sym $K/new.sym | head -10 | sed 's/^/    /'
 echo "  --- libSDL_mixer's 20 mad symbols ---"
 miss=0
-for s in $(ppc-morphos-nm $NL/libSDL_mixer.a 2>/dev/null | awk '$1=="U" && $2 ~ /^mad_/{print $2}' | sort -u); do
+for s in $(ppc-warpos-nm $NL/libSDL_mixer.a 2>/dev/null | awk '$1=="U" && $2 ~ /^mad_/{print $2}' | sort -u); do
   grep -qx "$s" $K/new.sym || { printf "    MISSING %s\n" "$s"; miss=$((miss+1)); }
 done
 printf "    absent from the new build: %s\n" "$miss"
 
 echo
 echo "##### 6. build and link the test #####"
-ppc-morphos-gcc --specs=warpup -O2 -I$M -I$G -DHAVE_CONFIG_H -DFPM_PPC \
+ppc-warpos-gcc -O2 -I$M -I$G -DHAVE_CONFIG_H -DFPM_PPC \
   -c $G/madtest.c -o $G/madtest.o 2>$G/madtest.log
 printf "  compile exit %s  errors %s  warnings %s\n" "$?" \
   "$(grep -c 'error:' $G/madtest.log)" "$(grep -c 'warning:' $G/madtest.log)"

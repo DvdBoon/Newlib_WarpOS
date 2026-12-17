@@ -14,10 +14,10 @@ echo "##### 1. the nine FLAC_* names: who defines them? #####"
 for s in FLAC_delete FLAC_init FLAC_jump_to_time FLAC_new_RW FLAC_play \
          FLAC_playAudio FLAC_playing FLAC_setvolume FLAC_stop; do
   printf "  %-20s defined in libSDL_mixer.a: %s\n" "$s" \
-    "$(ppc-morphos-nm $NL/libSDL_mixer.a 2>/dev/null | awk -v n="$s" 'NF==3 && $2!="U" && $3==n {print $1" "$2}' | head -1)"
+    "$(ppc-warpos-nm $NL/libSDL_mixer.a 2>/dev/null | awk -v n="$s" 'NF==3 && $2!="U" && $3==n {print $1" "$2}' | head -1)"
 done
 printf "  genuine libFLAC imports (FLAC__ with two underscores): %s\n" \
-  "$(ppc-morphos-nm $NL/libSDL_mixer.a 2>/dev/null | awk '$1=="U" && $2 ~ /^FLAC__/{print $2}' | sort -u | wc -l)"
+  "$(ppc-warpos-nm $NL/libSDL_mixer.a 2>/dev/null | awk '$1=="U" && $2 ~ /^FLAC__/{print $2}' | sort -u | wc -l)"
 
 echo
 echo "##### 2. layout probe: sizes and offsets as symbol sizes #####"
@@ -51,9 +51,9 @@ for tag in installed new; do
     installed) I=$INC ;;
     new)       I=$W/include ;;
   esac
-  ppc-morphos-gcc --specs=warpup -I$I -c $K/abi.c -o $K/abi_$tag.o 2> $K/abi_$tag.log
+  ppc-warpos-gcc -I$I -c $K/abi.c -o $K/abi_$tag.o 2> $K/abi_$tag.log
   if [ -f $K/abi_$tag.o ]; then
-    ppc-morphos-nm --print-size --radix=d $K/abi_$tag.o 2>/dev/null \
+    ppc-warpos-nm --print-size --radix=d $K/abi_$tag.o 2>/dev/null \
       | awk 'NF>=4 {print $4" "$2+0}' | sort > $K/abi_$tag.txt
     printf "  %-9s compiled OK, %s values\n" "$tag" "$(wc -l < $K/abi_$tag.txt)"
   else

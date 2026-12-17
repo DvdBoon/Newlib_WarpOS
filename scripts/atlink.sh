@@ -1,9 +1,9 @@
 #!/bin/sh
-# Link accesstest the native-hunk way: ppc-amigaos-ld straight to hunk, no elf2exe.
+# Link accesstest the native-hunk way: ppc-warpos-ld straight to hunk, no elf2exe.
 # Recipe copied from assemble.sh:52-54, which is the one that produced the
 # hardware-proven envtest.exe.
 export PATH=/gg/bin:$PATH
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 V=/mnt/d/tmp/wosstart
 L=/gg/ppc-warpos/lib
 NL=/gg/ppc-warpos/newlib/lib
@@ -20,17 +20,17 @@ if [ -f $D/accesstest.exe ]; then
 else
   echo "  already gone"
 fi
-[ -x "$LD" ] || { echo "  ppc-amigaos-ld missing at $LD"; exit 1; }
+[ -x "$LD" ] || { echo "  ppc-warpos-ld missing at $LD"; exit 1; }
 
 echo
 echo "##### 1. compile the probe (-c only; the spec adds -mrelocatable) #####"
-ppc-morphos-gcc --specs=warpup -O2 -Wall -c $G/accesstest.c -o $K/accesstest.o \
+ppc-warpos-gcc -O2 -Wall -c $G/accesstest.c -o $K/accesstest.o \
   > $K/at_c.log 2>&1
 printf "  exit %s  %s b  errors %s  warnings %s  HA=%s LO=%s\n" "$?" \
   "$([ -f $K/accesstest.o ] && stat -c%s $K/accesstest.o || echo NONE)" \
   "$(grep -c 'error:' $K/at_c.log)" "$(grep -c 'warning:' $K/at_c.log)" \
-  "$(ppc-morphos-readelf -r $K/accesstest.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $K/accesstest.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $K/accesstest.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $K/accesstest.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 grep -E 'error:|warning:' $K/at_c.log | head -5 | sed 's/^/      /'
 [ -f $K/accesstest.o ] || exit 1
 

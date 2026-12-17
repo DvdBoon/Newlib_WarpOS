@@ -55,7 +55,7 @@ echo
 echo "##### 4c. does /gg/include/sys/termios.h satisfy termios.h?  tested #####"
 mkdir -p /tmp/tt/sys && cp /gg/include/sys/termios.h /tmp/tt/sys/ 2>/dev/null
 printf '#include <termios.h>\nint main(void){ return 0; }\n' > /tmp/tt/t.c
-ppc-morphos-gcc --specs=warpup -O2 -I/tmp/tt -c /tmp/tt/t.c -o /tmp/tt/t.o > /tmp/tt/t.log 2>&1
+ppc-warpos-gcc -O2 -I/tmp/tt -c /tmp/tt/t.c -o /tmp/tt/t.o > /tmp/tt/t.log 2>&1
 printf "  with that copy on the path: errors %s  %s\n" \
   "$(grep -c 'error:' /tmp/tt/t.log)" \
   "$(grep -m1 'error:' /tmp/tt/t.log | sed 's|.*error: ||' | cut -c1-50)"

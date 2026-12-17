@@ -33,7 +33,7 @@ sed -n '/AC_APPLE_UNIVERSAL_BUILD/,/^#endif/p' tif_config.h | sed 's/^/    /'
 echo
 echo "##### 2. prove it with an assertion that fails the compile if wrong #####"
 printf '#include "tif_config.h"\nchar be[WORDS_BIGENDIAN == 1 ? 1 : -1];\nchar sz[SIZEOF_SIZE_T == 4 ? 1 : -1];\nchar jv[EXPECTED_JPEG_LIB_VERSION == 100 ? 1 : -1];\n' > /tmp/be.c
-ppc-morphos-gcc --specs=warpup -I. -c /tmp/be.c -o /tmp/be.o 2>/tmp/be.log
+ppc-warpos-gcc -I. -c /tmp/be.c -o /tmp/be.o 2>/tmp/be.log
 if [ -f /tmp/be.o ]; then
   echo "  WORDS_BIGENDIAN==1, SIZEOF_SIZE_T==4, EXPECTED_JPEG_LIB_VERSION==100: ALL HOLD"
 else
@@ -53,22 +53,22 @@ for c in $SRC; do
   case "$c" in *.c) ;; *) continue ;; esac
   case "$c" in tif_win32.c) continue ;; esac
   [ -f "$c" ] || continue
-  ppc-morphos-gcc --specs=warpup -O2 -I. -c "$c" -o "${c%.c}.o" >> $K/build3.log 2>&1
+  ppc-warpos-gcc -O2 -I. -c "$c" -o "${c%.c}.o" >> $K/build3.log 2>&1
   n=$((n+1))
 done
 printf "  compiled %s, objects %s, errors %s, warnings %s\n" "$n" \
   "$(ls -1 *.o 2>/dev/null | wc -l)" \
   "$(grep -c 'error:' $K/build3.log)" "$(grep -c 'warning:' $K/build3.log)"
 grep -E "error:|warning:" $K/build3.log | head -10 | sed 's/^/    /'
-ppc-morphos-ar rcs libtiff.a *.o 2>/dev/null
-ppc-morphos-ranlib libtiff.a 2>/dev/null
-ppc-morphos-g++ --specs=warpup -O2 -I. -c tif_stream.cxx -o /tmp/tif_stream.o 2>/dev/null
-ppc-morphos-ar rcs libtiffxx.a /tmp/tif_stream.o 2>/dev/null
-ppc-morphos-ranlib libtiffxx.a 2>/dev/null
+ppc-warpos-ar rcs libtiff.a *.o 2>/dev/null
+ppc-warpos-ranlib libtiff.a 2>/dev/null
+ppc-warpos-g++ -O2 -I. -c tif_stream.cxx -o /tmp/tif_stream.o 2>/dev/null
+ppc-warpos-ar rcs libtiffxx.a /tmp/tif_stream.o 2>/dev/null
+ppc-warpos-ranlib libtiffxx.a 2>/dev/null
 printf "  libtiff.a %s bytes (%s members)  HA=%s LO=%s\n" \
-  "$(stat -c%s libtiff.a)" "$(ppc-morphos-ar t libtiff.a | wc -l)" \
-  "$(ppc-morphos-readelf -r libtiff.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libtiff.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(stat -c%s libtiff.a)" "$(ppc-warpos-ar t libtiff.a | wc -l)" \
+  "$(ppc-warpos-readelf -r libtiff.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libtiff.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 printf "  libtiffxx.a %s bytes  T=%s\n" "$(stat -c%s libtiffxx.a)" \
-  "$(ppc-morphos-nm libtiffxx.a 2>/dev/null | awk '$2=="T"' | wc -l)"
-printf "  exported T: %s\n" "$(ppc-morphos-nm libtiff.a 2>/dev/null | awk '$2=="T"' | wc -l)"
+  "$(ppc-warpos-nm libtiffxx.a 2>/dev/null | awk '$2=="T"' | wc -l)"
+printf "  exported T: %s\n" "$(ppc-warpos-nm libtiff.a 2>/dev/null | awk '$2=="T"' | wc -l)"

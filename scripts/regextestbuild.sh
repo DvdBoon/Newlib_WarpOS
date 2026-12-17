@@ -9,7 +9,7 @@ G=/mnt/d/tmp/gcctest
 NL=/gg/ppc-warpos/newlib/lib
 L=/gg/ppc-warpos/lib
 V=/mnt/d/tmp/wosstart
-LD=/home/dennis/bu-ppc-install/bin/ppc-amigaos-ld
+LD=/home/dennis/bu-ppc-install/bin/ppc-warpos-ld
 K=/mnt/d/tmp/regexprobe3
 rm -rf $K; mkdir -p $K
 
@@ -17,19 +17,19 @@ echo "##### 1. compile: regex.h is the FIRST include, which tests the header fix
 head -1 $G/regextest.c > /dev/null
 printf "  first #include in the probe: %s\n" \
   "$(grep -m1 '^#include' $G/regextest.c)"
-ppc-morphos-gcc --specs=warpup -O2 -Wall -Wextra -c $G/regextest.c -o $K/regextest.o \
+ppc-warpos-gcc -O2 -Wall -Wextra -c $G/regextest.c -o $K/regextest.o \
   > $K/p.log 2>&1
 printf "  exit %s  %s b  errors %s  warnings %s  HA=%s LO=%s\n" "$?" \
   "$([ -f $K/regextest.o ] && stat -c%s $K/regextest.o || echo NONE)" \
   "$(grep -c 'error:' $K/p.log)" "$(grep -c 'warning:' $K/p.log)" \
-  "$(ppc-morphos-readelf -r $K/regextest.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $K/regextest.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $K/regextest.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $K/regextest.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 grep -E 'error:|warning:' $K/p.log | head -10 | sed 's/^/    /'
 [ -f $K/regextest.o ] || exit 1
 
 echo
 echo "##### 2. every call must survive -O2 #####"
-U=$(ppc-morphos-nm --undefined-only $K/regextest.o | awk '{print $NF}' | sort -u)
+U=$(ppc-warpos-nm --undefined-only $K/regextest.o | awk '{print $NF}' | sort -u)
 bad=0
 for s in regcomp regexec regfree regerror rpmatch; do
   if printf '%s\n' "$U" | grep -qx "$s"; then v=present; else v=GONE; bad=1; fi
@@ -72,5 +72,5 @@ printf "  delivered %s b, copy matches: %s\n" \
   "$(stat -c%s /mnt/d/Downloads/regextest.exe)" \
   "$(cmp -s $K/regextest.exe /mnt/d/Downloads/regextest.exe && echo yes || echo NO)"
 printf "  live libcwos.a %s b / %s members\n" \
-  "$(stat -c%s $NL/libcwos.a)" "$(ppc-morphos-ar t $NL/libcwos.a | wc -l)"
+  "$(stat -c%s $NL/libcwos.a)" "$(ppc-warpos-ar t $NL/libcwos.a | wc -l)"
 file $K/regextest.exe

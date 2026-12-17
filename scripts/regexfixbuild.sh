@@ -12,13 +12,13 @@ rm -rf $W; mkdir -p $W/old $W/new
 B=$NB/libc/posix
 
 DEFS='-DPACKAGE_NAME="newlib" -DPACKAGE_TARNAME="newlib" -DPACKAGE_VERSION="3.2.0" -DPACKAGE_BUGREPORT="" -DPACKAGE_URL=""'
-BASE='-fno-builtin -DMISSING_SYSCALL_NAMES -DHAVE_INIT_FINI --specs=warpup -O2 -mrelocatable -DMALLOC_PROVIDED'
+BASE='-fno-builtin -DMISSING_SYSCALL_NAMES -DHAVE_INIT_FINI -O2 -mrelocatable -DMALLOC_PROVIDED'
 SET="regcomp regexec regfree regerror collate collcmp"
 
 echo "##### 1. unpatched, for comparison #####"
 ow=0
 for f in $SET; do
-  ( cd $B && ppc-morphos-gcc $DEFS -I. -I$U -I$S/newlib/libc/include $BASE \
+  ( cd $B && ppc-warpos-gcc $DEFS -I. -I$U -I$S/newlib/libc/include $BASE \
       -Wall -Wextra -c $U/$f.c -o $W/old/$f.o ) > $W/old/$f.log 2>&1
   ow=$((ow + $(grep -c 'warning:' $W/old/$f.log)))
 done
@@ -29,15 +29,15 @@ echo "##### 2. patched - the requirement is ZERO #####"
 printf "  %-10s %8s  %6s  %8s  %s\n" file bytes errors warnings HA/LO
 nw=0; ne=0; tot=0
 for f in $SET; do
-  ( cd $B && ppc-morphos-gcc $DEFS -I$P -I. -I$S/newlib/libc/include $BASE \
+  ( cd $B && ppc-warpos-gcc $DEFS -I$P -I. -I$S/newlib/libc/include $BASE \
       -Wall -Wextra -c $P/$f.c -o $W/new/$f.o ) > $W/new/$f.log 2>&1
   sz=$([ -f $W/new/$f.o ] && stat -c%s $W/new/$f.o || echo 0)
   w=$(grep -c 'warning:' $W/new/$f.log); e=$(grep -c 'error:' $W/new/$f.log)
   nw=$((nw+w)); ne=$((ne+e)); tot=$((tot+sz))
   printf "  %-10s %8s  %6s  %8s  %s/%s\n" "$f.c" \
     "$([ "$sz" = 0 ] && echo FAILED || echo $sz)" "$e" "$w" \
-    "$(ppc-morphos-readelf -r $W/new/$f.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-    "$(ppc-morphos-readelf -r $W/new/$f.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+    "$(ppc-warpos-readelf -r $W/new/$f.o 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+    "$(ppc-warpos-readelf -r $W/new/$f.o 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
   grep -E 'error:|warning:' $W/new/$f.log | head -4 | sed 's/^/        /'
 done
 printf "  TOTAL %s b   errors %s   warnings %s   (was %s warnings)\n" \
@@ -47,10 +47,10 @@ echo
 echo "##### 3. the symbol surface must be unchanged #####"
 for tag in old new; do
   for f in $SET; do
-    [ -f $W/$tag/$f.o ] && ppc-morphos-nm --defined-only $W/$tag/$f.o 2>/dev/null | awk '{print $2" "$3}'
+    [ -f $W/$tag/$f.o ] && ppc-warpos-nm --defined-only $W/$tag/$f.o 2>/dev/null | awk '{print $2" "$3}'
   done | sort > $W/$tag.def
   for f in $SET; do
-    [ -f $W/$tag/$f.o ] && ppc-morphos-nm --undefined-only $W/$tag/$f.o 2>/dev/null | awk '{print $NF}'
+    [ -f $W/$tag/$f.o ] && ppc-warpos-nm --undefined-only $W/$tag/$f.o 2>/dev/null | awk '{print $NF}'
   done | sort -u > $W/$tag.und
 done
 printf "  defined   old %s  new %s  identical: %s\n" \

@@ -25,9 +25,9 @@ echo "##### 4. build libbz2.a with the cross tools #####"
 cd $B || exit 1
 rm -f *.o libbz2.a
 make libbz2.a \
-  CC="ppc-morphos-gcc --specs=warpup" \
-  AR="ppc-morphos-ar" \
-  RANLIB="ppc-morphos-ranlib" \
+  CC="ppc-warpos-gcc" \
+  AR="ppc-warpos-ar" \
+  RANLIB="ppc-warpos-ranlib" \
   CFLAGS="-Wall -Winline -O2 -D_FILE_OFFSET_BITS=64" \
   > /mnt/d/tmp/wos-libs/bzip2/build.log 2>&1
 printf "  make exit: %s   errors: %s   warnings: %s\n" "$?" \
@@ -45,17 +45,17 @@ if [ ! -f libbz2.a ]; then
 fi
 printf "  new: %s bytes   installed: %s bytes\n" "$(stat -c%s libbz2.a)" "$(stat -c%s $OLD)"
 printf "  new      HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r libbz2.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libbz2.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r libbz2.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libbz2.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 printf "  installed HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
-printf "  members: %s\n" "$(ppc-morphos-ar t libbz2.a | tr '\n' ' ')"
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $OLD 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+printf "  members: %s\n" "$(ppc-warpos-ar t libbz2.a | tr '\n' ' ')"
 
 echo
 echo "##### 6. exported symbols, new against installed #####"
-ppc-morphos-nm libbz2.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > /tmp/bz_new.sym
-ppc-morphos-nm $OLD    2>/dev/null | awk '$2=="T"{print $3}' | sort -u > /tmp/bz_old.sym
+ppc-warpos-nm libbz2.a 2>/dev/null | awk '$2=="T"{print $3}' | sort -u > /tmp/bz_new.sym
+ppc-warpos-nm $OLD    2>/dev/null | awk '$2=="T"{print $3}' | sort -u > /tmp/bz_old.sym
 printf "  new: %s   installed: %s\n" "$(wc -l < /tmp/bz_new.sym)" "$(wc -l < /tmp/bz_old.sym)"
 echo "  --- in the installed one but not the new (would break users) ---"
 comm -23 /tmp/bz_old.sym /tmp/bz_new.sym | sed 's/^/    /'

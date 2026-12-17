@@ -7,7 +7,7 @@
 set -u
 export PATH=$PATH:/gg/bin
 BU=/home/dennis/bu-ppc-install/bin
-LD=$BU/ppc-amigaos-ld
+LD=$BU/ppc-warpos-ld
 T=/mnt/d/tmp/Newlib_WarpOS-git/tests
 W=/mnt/d/tmp/regress-build
 DL=/mnt/d/Downloads/lua-5.5.1-tests
@@ -17,22 +17,22 @@ SG=$(stat -c%s $AG); SC=$(stat -c%s $AC)
 
 echo "=== 0. verify the symbol index of both archives being linked against ==="
 X=/mnt/d/tmp/regress-idx; rm -rf $X; mkdir -p $X/g $X/c
-( cd $X/g && $BU/ppc-amigaos-ar x "$AG" )
-( cd $X/c && $BU/ppc-amigaos-ar x "$AC" )
+( cd $X/g && $BU/ppc-warpos-ar x "$AG" )
+( cd $X/c && $BU/ppc-warpos-ar x "$AC" )
 bad=0
 for f in $X/g/* $X/c/*; do
-  $BU/ppc-amigaos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
+  $BU/ppc-warpos-objdump -f "$f" 2>/dev/null | grep -q elf32-powerpc || {
     bad=$((bad+1)); echo "  non-ELF: $f"; }
 done
 printf "  libglosswos.a %s members, libcwos.a %s members, non-ELF %s\n" \
-  "$($BU/ppc-amigaos-ar t $AG | wc -l)" "$($BU/ppc-amigaos-ar t $AC | wc -l)" "$bad"
+  "$($BU/ppc-warpos-ar t $AG | wc -l)" "$($BU/ppc-warpos-ar t $AC | wc -l)" "$bad"
 for s in rename open isatty; do
   printf "  nm libglosswos.a -w 'T %-9s': %s\n" "$s" \
-    "$($BU/ppc-amigaos-nm --defined-only $AG 2>/dev/null | grep -cw "T $s")"
+    "$($BU/ppc-warpos-nm --defined-only $AG 2>/dev/null | grep -cw "T $s")"
 done
 for s in setlocale strtod localeconv; do
   printf "  nm libcwos.a     -w 'T %-9s': %s\n" "$s" \
-    "$($BU/ppc-amigaos-nm --defined-only $AC 2>/dev/null | grep -cw "T $s")"
+    "$($BU/ppc-warpos-nm --defined-only $AC 2>/dev/null | grep -cw "T $s")"
 done
 [ "$bad" = 0 ] || { echo "  STOP: a member is not ELF"; exit 1; }
 
@@ -45,7 +45,7 @@ echo
 printf "=== 1. build, stamped libgloss %s b + libc %s b ===\n" "$SG" "$SC"
 for pair in "iotest:iotest3" "scantest:scantest2"; do
   src=${pair%%:*}; out=${pair##*:}
-  if ppc-morphos-gcc --specs=warpup -O2 -mrelocatable -Wall \
+  if ppc-warpos-gcc -O2 -mrelocatable -Wall \
        -DLIBGLOSS_SIZE="\"$SG b + libc $SC b\"" \
        -c "$T/$src.c" -o $src.o 2>$src.err; then
     printf "  %-9s.o %6s b, warnings %s\n" "$src" "$(stat -c%s $src.o)" "$(grep -ci warning $src.err)"

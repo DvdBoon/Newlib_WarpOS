@@ -14,14 +14,14 @@ rm -rf $W; mkdir -p $W
 B=$NB/libc/posix
 
 DEFS='-DPACKAGE_NAME="newlib" -DPACKAGE_TARNAME="newlib" -DPACKAGE_VERSION="3.2.0" -DPACKAGE_BUGREPORT="" -DPACKAGE_URL=""'
-BASE='-fno-builtin -DMISSING_SYSCALL_NAMES -DHAVE_INIT_FINI --specs=warpup -O2 -mrelocatable -DMALLOC_PROVIDED'
+BASE='-fno-builtin -DMISSING_SYSCALL_NAMES -DHAVE_INIT_FINI -O2 -mrelocatable -DMALLOC_PROVIDED'
 
 echo "##### 1. compile the whole set, collcmp.c included this time #####"
 SET="regcomp regexec regfree regerror collate collcmp"
 tot=0; warn=0
 for f in $SET; do
   [ -f $P/$f.c ] || { printf "  %-10s NO SUCH SOURCE\n" "$f.c"; continue; }
-  ( cd $B && ppc-morphos-gcc $DEFS -I. -I$P -I$S/newlib/libc/include $BASE \
+  ( cd $B && ppc-warpos-gcc $DEFS -I. -I$P -I$S/newlib/libc/include $BASE \
       -Wall -Wextra -c $P/$f.c -o $W/$f.o ) > $W/$f.log 2>&1
   sz=$([ -f $W/$f.o ] && stat -c%s $W/$f.o || echo 0)
   w=$(grep -c 'warning:' $W/$f.log)
@@ -38,13 +38,13 @@ echo "##### 2. EVERY symbol the set defines, not just T #####"
 for f in $SET; do
   [ -f $W/$f.o ] || continue
   printf "  %-10s %s\n" "$f.o" \
-    "$(ppc-morphos-nm --defined-only $W/$f.o 2>/dev/null | awk '{print $2":"$3}' | tr '\n' ' ')"
+    "$(ppc-warpos-nm --defined-only $W/$f.o 2>/dev/null | awk '{print $2":"$3}' | tr '\n' ' ')"
 done
 
 echo
 echo "##### 3. what is STILL unresolved, against /gg PLUS this new set #####"
-U=$(for f in $SET; do [ -f $W/$f.o ] && ppc-morphos-nm --undefined-only $W/$f.o 2>/dev/null | awk '{print $NF}'; done | sort -u)
-NEW=$(for f in $SET; do [ -f $W/$f.o ] && ppc-morphos-nm --defined-only $W/$f.o 2>/dev/null | awk '{print $3}'; done | sort -u)
+U=$(for f in $SET; do [ -f $W/$f.o ] && ppc-warpos-nm --undefined-only $W/$f.o 2>/dev/null | awk '{print $NF}'; done | sort -u)
+NEW=$(for f in $SET; do [ -f $W/$f.o ] && ppc-warpos-nm --defined-only $W/$f.o 2>/dev/null | awk '{print $3}'; done | sort -u)
 GG=$(awk '{ t=$(NF-1); n=$NF; if (t!="U"&&t!="w"&&t!="v"&&t!="?") print n }' \
        /mnt/d/tmp/undefsweep/raw.txt 2>/dev/null | sort -u)
 HAVE=$(printf '%s\n%s\n' "$NEW" "$GG" | sort -u)
@@ -63,10 +63,10 @@ grep -h 'warning:' $W/*.log 2>/dev/null | sed 's|.*/\([a-z]*\.c\):.*|\1|' \
 echo
 echo "##### 5. a user program must be able to use it: does regex.h compile alone? #####"
 printf '#include <regex.h>\nint main(void){ regex_t r; return regcomp(&r, "^[yY]", 0); }\n' > $W/use.c
-ppc-morphos-gcc --specs=warpup -O2 -Wall -Wextra -c $W/use.c -o $W/use.o > $W/use.log 2>&1
+ppc-warpos-gcc -O2 -Wall -Wextra -c $W/use.c -o $W/use.o > $W/use.log 2>&1
 printf "  exit %s  %s b  errors %s  warnings %s\n" "$?" \
   "$([ -f $W/use.o ] && stat -c%s $W/use.o || echo NONE)" \
   "$(grep -c 'error:' $W/use.log)" "$(grep -c 'warning:' $W/use.log)"
 grep -E 'error:|warning:' $W/use.log | head -5 | sed 's/^/    /'
 printf "  it needs: %s\n" \
-  "$(ppc-morphos-nm --undefined-only $W/use.o 2>/dev/null | awk '{print $NF}' | tr '\n' ' ')"
+  "$(ppc-warpos-nm --undefined-only $W/use.o 2>/dev/null | awk '{print $NF}' | tr '\n' ' ')"

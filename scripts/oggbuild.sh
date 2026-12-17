@@ -33,7 +33,7 @@ cp $INC/ogg/config_types.h $O/include/ogg/config_types.h
 printf "  copied %s bytes\n" "$(stat -c%s $O/include/ogg/config_types.h)"
 echo "  --- prove the types are the widths it claims ---"
 printf '#include <ogg/config_types.h>\nchar a[sizeof(ogg_int16_t)==2?1:-1];\nchar b[sizeof(ogg_uint16_t)==2?1:-1];\nchar c[sizeof(ogg_int32_t)==4?1:-1];\nchar d[sizeof(ogg_uint32_t)==4?1:-1];\nchar e[sizeof(ogg_int64_t)==8?1:-1];\nchar f[sizeof(ogg_uint64_t)==8?1:-1];\n' > /tmp/ot.c
-ppc-morphos-gcc --specs=warpup -I$O/include -c /tmp/ot.c -o /tmp/ot.o 2>/tmp/ot.log
+ppc-warpos-gcc -I$O/include -c /tmp/ot.c -o /tmp/ot.o 2>/tmp/ot.log
 if [ -f /tmp/ot.o ]; then
   echo "  16/16/32/32/64/64 bit widths: ALL HOLD"
 else
@@ -52,27 +52,27 @@ cd $O || exit 1
 rm -f *.o libogg.a
 : > $K/build.log
 for c in src/bitwise.c src/framing.c; do
-  ppc-morphos-gcc --specs=warpup -O2 -Iinclude -c "$c" -o "$(basename ${c%.c}).o" >> $K/build.log 2>&1
+  ppc-warpos-gcc -O2 -Iinclude -c "$c" -o "$(basename ${c%.c}).o" >> $K/build.log 2>&1
 done
 printf "  objects %s  errors %s  warnings %s\n" "$(ls -1 *.o 2>/dev/null | wc -l)" \
   "$(grep -c 'error:' $K/build.log)" "$(grep -c 'warning:' $K/build.log)"
 grep -E "error:|warning:" $K/build.log | head -10 | sed 's/^/    /'
-ppc-morphos-ar rcs libogg.a *.o 2>/dev/null
-ppc-morphos-ranlib libogg.a 2>/dev/null
+ppc-warpos-ar rcs libogg.a *.o 2>/dev/null
+ppc-warpos-ranlib libogg.a 2>/dev/null
 printf "  new: %s bytes (%s members)   installed 1.3.4: %s bytes (%s members)\n" \
-  "$(stat -c%s libogg.a)" "$(ppc-morphos-ar t libogg.a | wc -l)" \
-  "$(stat -c%s $A)" "$(ppc-morphos-ar t $A | wc -l)"
+  "$(stat -c%s libogg.a)" "$(ppc-warpos-ar t libogg.a | wc -l)" \
+  "$(stat -c%s $A)" "$(ppc-warpos-ar t $A | wc -l)"
 printf "  new      HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r libogg.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r libogg.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r libogg.a 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r libogg.a 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 printf "  installed HA=%s LO=%s\n" \
-  "$(ppc-morphos-readelf -r $A 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
-  "$(ppc-morphos-readelf -r $A 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
+  "$(ppc-warpos-readelf -r $A 2>/dev/null | grep -c R_PPC_ADDR16_HA)" \
+  "$(ppc-warpos-readelf -r $A 2>/dev/null | grep -c R_PPC_ADDR16_LO)"
 
 echo
 echo "##### 5. symbols, counting data as well as text this time #####"
-ppc-morphos-nm libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $2" "$3}' | sort -u > $K/new.sym
-ppc-morphos-nm $A       2>/dev/null | awk 'NF==3 && $2!="U"{print $2" "$3}' | sort -u > $K/old.sym
+ppc-warpos-nm libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $2" "$3}' | sort -u > $K/new.sym
+ppc-warpos-nm $A       2>/dev/null | awk 'NF==3 && $2!="U"{print $2" "$3}' | sort -u > $K/old.sym
 printf "  1.3.6: %s   1.3.4: %s\n" "$(wc -l < $K/new.sym)" "$(wc -l < $K/old.sym)"
 echo "  --- in 1.3.4 but not 1.3.6 ---"
 comm -23 $K/old.sym $K/new.sym | sed 's/^/    /'
@@ -83,12 +83,12 @@ printf "    count %s\n" "$(comm -13 $K/old.sym $K/new.sym | wc -l)"
 
 echo
 echo "##### 6. do libFLAC and libvorbisfile still resolve? #####"
-ppc-morphos-nm libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/new.names
+ppc-warpos-nm libogg.a 2>/dev/null | awk 'NF==3 && $2!="U"{print $3}' | sort -u > $K/new.names
 for lib in libFLAC libvorbisfile libvorbis libSDL_mixer; do
   p=/gg/ppc-warpos/newlib/lib/$lib.a
   [ -f "$p" ] || continue
   miss=0; n=0
-  for s in $(ppc-morphos-nm "$p" 2>/dev/null | awk '$1=="U" && $2 ~ /^ogg_/{print $2}' | sort -u); do
+  for s in $(ppc-warpos-nm "$p" 2>/dev/null | awk '$1=="U" && $2 ~ /^ogg_/{print $2}' | sort -u); do
     n=$((n+1)); grep -qx "$s" $K/new.names || { printf "    %s MISSING %s\n" "$lib" "$s"; miss=$((miss+1)); }
   done
   [ "$n" != "0" ] && printf "  %-16s needs %s, absent %s\n" "$lib" "$n" "$miss"

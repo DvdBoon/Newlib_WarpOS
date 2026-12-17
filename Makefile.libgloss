@@ -63,14 +63,14 @@ OBJDIR     ?= obj-libgloss
 INSTALLED  ?= /gg/ppc-warpos/newlib/lib/libglosswos.a
 PREFIX     ?= /gg/ppc-warpos/newlib/lib
 
-CC         := ppc-morphos-gcc
-AR         := ppc-morphos-ar
-RANLIB     := ppc-morphos-ranlib
-STRIP      := ppc-morphos-strip
-NM         := ppc-morphos-nm
-READELF    := ppc-morphos-readelf
+CC         := ppc-warpos-gcc
+AR         := ppc-warpos-ar
+RANLIB     := ppc-warpos-ranlib
+STRIP      := ppc-warpos-strip
+NM         := ppc-warpos-nm
+READELF    := ppc-warpos-readelf
 
-CFLAGS     := --specs=warpup -O2 -mrelocatable
+CFLAGS     := -O2 -mrelocatable
 FILEMAP    := -ffile-prefix-map=$(SRC)=$(SRCTREE)/libgloss/warpos
 # ORDER MATTERS: targ-include holds newlib.h and MUST come before
 # newlib/libc/include, or _RETARGETABLE_LOCKING is not seen and sys/lock.h
