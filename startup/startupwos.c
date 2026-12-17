@@ -122,7 +122,7 @@ static ULONG __eh_frame_object[6];	/* sizeof (struct object) == 24 */
 	"mr 9,1\n\t"		/* its stack pointer          -> arg 7 */
 	"mr 7,2\n\t"
 	"b __start\n\t"
-	".string \"  Compiled using MOS2WOS - Startup version 1.1  \""
+	".string \"  Compiled using ppc-warpos-gcc - Startup version 1.1  \""
 	);
 
 //****************************************************************************
