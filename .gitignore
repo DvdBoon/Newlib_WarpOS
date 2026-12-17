@@ -235,3 +235,25 @@ scripts/zinstall.sh
 # overwrite what Makefile.startup produces -- and its step 1 would sed the
 # TRACKED startupwos.c a second time.
 scripts/apply_entry_fix.sh
+
+# --- superseded startup probes, untracked 17 Dec 2026 ---
+# build_startup.sh, build_startup2.sh and build_startup3.sh are NOT startup
+# builders: none installs anything, and all three compile startupwos.c with the
+# same line Makefile.startup uses.  What they actually are is link experiments
+# from the era before GNU ld could write hunk -- each links hello.o with a
+# different library order and greps the trace for "no equivalent for ELF reloc".
+#
+# They still RUN, which is the hazard.  They link against newlib-rel-build and
+# libgloss-rel-build, and newlib-rel-build/targ-include/newlib.h is 7308 b with
+# _WANT_IO_LONG_LONG=0 and _RETARGETABLE_LOCKING=0 -- the tree Makefile.libc's
+# check-newlib-h refuses outright -- so %lld would be broken and the lock API
+# would come from the no-op stubs.  They also use
+# /home/dennis/bu-ppc-install/bin/ppc-warpos-ld rather than /gg/bin's, and
+# build_startup2.sh:25 compares against "prebuilt: 18/20, 3172 bytes" where the
+# installed startupwos.o is 3432 b.
+#
+# Makefile.startup is now the only recipe for the startup objects, as
+# Makefile.libc and Makefile.libgloss are for the two archives.
+scripts/build_startup.sh
+scripts/build_startup2.sh
+scripts/build_startup3.sh
