@@ -107,10 +107,17 @@ $(LIB): $(OBJS) check-reloc
 	@echo "$(LIB): $$(ls -1 $(OBJDIR)/*.o | wc -l) members, $$(stat -c%s $@) bytes"
 
 # note 1: a single hi/lo pair means the link route cannot relocate it
+# note 2: keep readelf's stderr and prove the scan read something.  Behind
+# 2>/dev/null a failing readelf reports HA=0 LO=0 -- "relocatable" -- and this
+# target gates $(LIB), verify and install.  ADDR32 is the positive control.
 check-reloc: $(OBJS)
-	@ha=$$($(READELF) -r $(OBJS) 2>/dev/null | grep -c R_PPC_ADDR16_HA); \
-	 lo=$$($(READELF) -r $(OBJS) 2>/dev/null | grep -c R_PPC_ADDR16_LO); \
-	 echo "relocations: HA=$$ha LO=$$lo"; \
+	@$(READELF) -r $(OBJS) > $(OBJDIR)/relocs.txt || \
+	  { echo "$(READELF) -r failed on the objects -- refusing"; exit 1; }
+	@ha=$$(grep -c R_PPC_ADDR16_HA $(OBJDIR)/relocs.txt); \
+	 lo=$$(grep -c R_PPC_ADDR16_LO $(OBJDIR)/relocs.txt); \
+	 a32=$$(grep -c R_PPC_ADDR32 $(OBJDIR)/relocs.txt); \
+	 echo "relocations: HA=$$ha LO=$$lo (control ADDR32=$$a32)"; \
+	 [ "$$a32" -gt 0 ] || { echo "ADDR32 is 0 too -- the reloc scan read nothing, refusing"; exit 1; }; \
 	 [ "$$ha" = 0 ] && [ "$$lo" = 0 ] || { echo "NOT RELOCATABLE -- refusing"; exit 1; }
 
 # every member must match the archive that passed on hardware

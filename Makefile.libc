@@ -44,9 +44,10 @@
 #
 #  THE TWO OPTIONS WE AGREED ON, and where they come from: the targ-include
 #  newlib.h must define both _WANT_IO_LONG_LONG (:21) and
-#  _RETARGETABLE_LOCKING (:95).  newlib-rl-build/targ-include/newlib.h is
-#  7302 b and byte-identical to the installed /gg newlib.h; rel is 7308 and
-#  ll 7305.  `make check-newlib-h` refuses to build otherwise.
+#  _RETARGETABLE_LOCKING (:95).  newlib-warpos-build/targ-include/newlib.h is
+#  7302 b and byte-identical to the installed /gg newlib.h (re-measured 17 Dec
+#  2026); newlib-rel-build is 7308 and newlib-ll-build 7305.  check-newlib-h
+#  refuses otherwise.
 #
 #  INCLUDE ORDER MATTERS: targ-include before newlib/libc/include.  Reversed,
 #  newlib.h comes from the wrong place and _RETARGETABLE_LOCKING is unset.
@@ -54,7 +55,7 @@
 
 REPO       := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 SRCTREE    ?= /mnt/d/tmp/newlib-warpos-src/newlib-3.2.0
-NB         ?= /mnt/d/tmp/newlib-rl-build
+NB         ?= /home/dennis/newlib-warpos-build
 TARG       := $(NB)/targ-include
 OBJDIR     ?= obj-libc
 INSTALLED  ?= /gg/ppc-warpos/newlib/lib/libcwos.a
@@ -84,7 +85,7 @@ PMAP   := -ffile-prefix-map=$(CURDIR)/$(PSRC)=/mnt/d/tmp/regexfix/src
 SMAP   := -ffile-prefix-map=$(REPO)newlib/stdlib=$(SRCTREE)/newlib/libc/stdlib
 LMAP   := -ffile-prefix-map=$(REPO)newlib/locale=$(SRCTREE)/newlib/libc/locale
 
-.PHONY: all check-newlib-h setenv posix6 locale verify install clean show
+.PHONY: all check-newlib-h check-tree-cc setenv posix6 locale verify install clean show
 all: $(LIB)
 
 check-newlib-h:
@@ -139,7 +140,7 @@ $(OBJDIR):
 	@mkdir -p $@
 
 # assemble: the tree's libc.a, minus correction 2, plus 1, 3 and 4
-$(LIB): setenv posix6 locale
+$(LIB): check-tree-cc setenv posix6 locale
 	@[ -f $(NB)/libc.a ] || { echo "no $(NB)/libc.a -- run make in $(NB) first"; exit 1; }
 	@rm -rf $(OBJDIR)/members && mkdir -p $(OBJDIR)/members
 	@( cd $(OBJDIR)/members && $(AR) x $(NB)/libc.a )
@@ -151,9 +152,17 @@ $(LIB): setenv posix6 locale
 	@rm -f $@
 	@( cd $(OBJDIR)/members && $(AR) rc $(CURDIR)/$@ *.o )
 	@$(RANLIB) $@
-	@ha=$$($(READELF) -r $@ 2>/dev/null | grep -c R_PPC_ADDR16_HA); \
-	 lo=$$($(READELF) -r $@ 2>/dev/null | grep -c R_PPC_ADDR16_LO); \
-	 echo "$(LIB): $$($(AR) t $@ | wc -l) members, $$(stat -c%s $@) bytes, HA=$$ha LO=$$lo"; \
+# Keep readelf's stderr and prove the scan actually read something: a failing
+# readelf behind 2>/dev/null reports HA=0 LO=0, i.e. "relocatable", on the very
+# path that installs into /gg.  ADDR32 is the positive control -- this archive
+# has 2055 of them (measured 17 Dec 2026), so 0 means the scan read nothing.
+	@$(READELF) -r $@ > $(OBJDIR)/relocs.txt || \
+	  { echo "$(READELF) -r failed on $@ -- refusing"; exit 1; }
+	@ha=$$(grep -c R_PPC_ADDR16_HA $(OBJDIR)/relocs.txt); \
+	 lo=$$(grep -c R_PPC_ADDR16_LO $(OBJDIR)/relocs.txt); \
+	 a32=$$(grep -c R_PPC_ADDR32 $(OBJDIR)/relocs.txt); \
+	 echo "$(LIB): $$($(AR) t $@ | wc -l) members, $$(stat -c%s $@) bytes, HA=$$ha LO=$$lo (control ADDR32=$$a32)"; \
+	 [ "$$a32" -gt 0 ] || { echo "ADDR32 is 0 too -- the reloc scan read nothing, refusing"; exit 1; }; \
 	 [ "$$ha" = 0 ] && [ "$$lo" = 0 ] || { echo "NOT RELOCATABLE -- refusing"; exit 1; }
 	@$(AR) t $@ | grep -qx $(DROP) && { echo "$(DROP) still present -- refusing"; exit 1; } || true
 
@@ -187,3 +196,23 @@ show:
 
 clean:
 	rm -rf $(OBJDIR) $(LIB)
+
+# ---------------------------------------------------------------------------
+#  WHICH COMPILER BUILT THE TREE.  The bulk of this archive is EXTRACTED from
+#  $(NB)/libc.a at :145, not compiled here, so ~610 of its members inherit that
+#  tree's compiler.  No rule in this file depends on $(CC), so a tree left over
+#  from an older toolchain is reused in silence and the result regresses at rc=0
+#  with no diagnostic at all.
+#
+#  MEASURED 17 Dec 2026: NB defaulted to /mnt/d/tmp/newlib-rl-build, whose
+#  libc.a is 611 GCC/MorphOS objects and 0 GCC/WarpOS -- so running this file
+#  as tracked would have put ppc-morphos-gcc objects straight back into
+#  libcwos.a.  The .comment string is the instrument; see the note
+#  libgcc-warpos-rebuild-state, "WHICH COMPILER BUILT AN ARCHIVE".
+# ---------------------------------------------------------------------------
+check-tree-cc:
+	@mos=$$(strings $(NB)/libc.a | grep -c "GCC/MorphOS"); \
+	 wos=$$(strings $(NB)/libc.a | grep -c "GCC/WarpOS"); \
+	 echo "$(NB)/libc.a: GCC/WarpOS $$wos, GCC/MorphOS $$mos"; \
+	 [ "$$wos" -gt 0 ] || { echo "no GCC/WarpOS .comment -- wrong tree, refusing"; exit 1; }; \
+	 [ "$$mos" = 0 ] || { echo "$$mos objects carry GCC/MorphOS -- refusing"; exit 1; }
