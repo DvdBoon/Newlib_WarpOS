@@ -86,8 +86,24 @@ $(OBJDIR)/wosstart68k.o: $(REPO)startup/wosstart68k.S | $(OBJDIR)
 	@a=$$($(M68KNM) $@ | grep -c ' A '); \
 	 echo "wosstart68k.o: $$a absolute symbols (must be 0)"; \
 	 [ "$$a" = 0 ] || { echo "  a .set leaked a global absolute symbol -- refusing"; exit 1; }
-	@$(M68KNM) $@ | grep -q ' T __ppc_stacksize$$' || \
-	   { echo "  __ppc_stacksize is not a text symbol -- refusing"; exit 1; }
+# Startup 2.0 removed __ppc_stacksize (see the source header), so the object
+# must define NOTHING and reference exactly _LinkerDB and _start.
+	@d=$$($(M68KNM) $@ | grep -c '^[0-9a-f]'); \
+	 u=$$($(M68KNM) $@ | grep -c '^ *U '); \
+	 echo "wosstart68k.o: $$d defined, $$u undefined (_LinkerDB, _start)"; \
+	 [ "$$d" = 0 ] || { echo "  it defines a symbol it should not -- refusing"; exit 1; }; \
+	 [ "$$u" = 2 ] || { echo "  expected exactly 2 undefined symbols -- refusing"; exit 1; }
+	@$(M68KNM) $@ | grep -q '__ppc_stacksize' && \
+	   { echo "  __ppc_stacksize is back -- startup 2.0 removed it, refusing"; exit 1; } || true
+# ppc-warpos-ld drops ALL HUNK_RELOC32 blocks, silently and at rc=0, unless
+# this section's size is a multiple of 16 -- measured over eleven sizes on
+# 17 Dec 2026.  Without the relocations nothing patches _start or _LinkerDB
+# at load time.  The source pads with .balign 16; this checks it held.
+	@sz=$$($(M68KOBJDUMP) -h $@ | grep ' startup ' | awk '{print $$3}'); \
+	 d=$$(printf '%d' 0x$$sz); \
+	 echo "wosstart68k.o: section $$d bytes, mod 16 = $$((d % 16))"; \
+	 [ "$$((d % 16))" = 0 ] || \
+	   { echo "  NOT a multiple of 16 -- ld would emit no relocations, refusing"; exit 1; }
 
 # --------------------------------------------------------------------------
 #  the PPC side

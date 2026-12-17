@@ -12,8 +12,6 @@
 #include <exec/types.h>
 #include <powerpc/powerpc.h>
 #include <proto/exec.h>
-#include <powerpc/tasksPPC.h>
-#include <exec/tasks.h>
 
 //****************************************************************************
 
@@ -32,44 +30,14 @@ APTR cf_Function;
 LONG cf_Priority;
 };
 
-struct TaskObject {
-  struct Node n;                /* contains task name and priority */
-  UBYTE flags;
-  UBYTE id;                     /* used to check a TaskObject pointer */
-  ULONG reserved1[6];
-  struct Task *m68kParent;      /* parent 68k process, for sync. tasks */
-  APTR start_addr;              /* ptr to the task's first instruction */
-  ULONG stacksize;
-  ULONG args[8];                /* r3 - r10 */
-  struct Library *PPCBase;      /* our library base */
-  BPTR inputhandle;             /* the standard I/O handles */
-  BPTR outputhandle;
-  BPTR errorhandle;
-  BPTR progdirLock;             /* PROGDIR: lock from parent */
-  BPTR curdirLock;              /* current directory lock from parent */
-  ULONG reserved2;
-  void *msg_data;               /* only relevant, if we really have a */
-  ULONG msg_length;             /*  startup msg (PPCTASKTAG_STARTUP_MSG) */
-  ULONG msg_id;
-  char reserved3[32];
-/* PPC-only data below */
-  struct TaskPPC *this;
-  APTR initialstack;            /* ptr to task's initial V.4 stack frame */
-  APTR exit_addr;               /* function to call on PPCFinishTask() */
-  ULONG reserved4;
-  ULONG Ext_UserData;
-  char reserved5[32];
-};
-
-#define TskObj_idMagic 0xa5
 
 #pragma pack(pop)
 
 //****************************************************************************
 
 void  _exit(LONG rval);
-void __start (char* commandline, struct PPCBase* PowerPCBase, ULONG wbenchmsg, ULONG commandlen, struct TaskObject* taskobj,
-	      ULONG savedlr, ULONG savedsp);
+void __start (char* commandline, struct PPCBase* PowerPCBase, ULONG wbenchmsg,
+	      ULONG commandlen, ULONG savedlr, ULONG savedsp);
 void callfuncs(APTR list, ULONG flag);
 
 extern APTR __initlist, __exitlist, __ctrslist, __dtrslist;
@@ -115,14 +83,14 @@ static ULONG __eh_frame_object[6];	/* sizeof (struct object) == 24 */
 //****************************************************************************
 
 	/* No absolute addressing here: the SP/LR save moved into __start.
-	   mr 7,2 still supplies __start's fifth argument (taskobj), which the
-	   68k stub does not pass.  */
+	   Startup 2.0 dropped __start's old fifth argument (taskobj, fed from
+	   r2 by "mr 7,2"), so savedlr and savedsp moved down to r7/r8.  They
+	   are arguments 5 and 6 now, and _exit depends on both.  */
 	__asm("_start:\tnop\n\t"
-	"mflr 8\n\t"		/* the 68k caller's return address -> arg 6 */
-	"mr 9,1\n\t"		/* its stack pointer          -> arg 7 */
-	"mr 7,2\n\t"
+	"mflr 7\n\t"		/* the 68k caller's return address -> arg 5 */
+	"mr 8,1\n\t"		/* its stack pointer          -> arg 6 */
 	"b __start\n\t"
-	".string \"  Compiled using ppc-warpos-gcc - Startup version 1.1  \""
+	".string \"  Compiled using ppc-warpos-gcc - Startup version 2.0  \""
 	);
 
 //****************************************************************************
@@ -196,54 +164,29 @@ void callfuncs(APTR list, ULONG flag)
 
 //**************************************************************************** 
 
-void  __start (char* commandline, struct PPCBase* myPowerPCBase, ULONG wbenchmsg, ULONG commandlen, struct TaskObject* taskobj,
-	       ULONG savedlr, ULONG savedsp)
+void  __start (char* commandline, struct PPCBase* myPowerPCBase, ULONG wbenchmsg,
+	       ULONG commandlen, ULONG savedlr, ULONG savedsp)
 {
 
-	/* _start captured these in r8/r9 before any prologue ran and passes
-	   them as arguments 6 and 7.  Reading them here with mflr/mr would be
+	/* _start captured these in r7/r8 before any prologue ran and passes
+	   them as arguments 5 and 6 (they were 6 and 7 before startup 2.0
+	   dropped the taskobj argument).  Reading them here with mflr/mr
+	   would be
 	   wrong: -mrelocatable's prologue emits bcl/mflr for its GOT setup,
 	   which overwrites LR, and stwu has already moved r1.  Storing plain
 	   C variables keeps the accesses relocatable.  */
 	__SaveLR = savedlr;
 	__SaveSP = savedsp;
 	
-	if (myPowerPCBase->PPC_LibNode.lib_Version != 18)
-	{ 
-	        if ((taskobj) && (taskobj->id == TskObj_idMagic))
-	        {
-		        if (!(taskobj->args[0]))
-		        {
-			        wbenchmsg = taskobj->args[1];
-		        }
-		        else
-		        {
-			        wbenchmsg = 0;
-			        while (commandline[0])
-			        {
-				        if ((commandline[0] == '"') && (commandline[1] == ' '))
-				        {
-					        commandline += 2;
-					        break;
-				        }
-				        commandline++;
-			        }
-
-			        commandlen = 1;
-			
-			        char* endline = commandline;
-			
-			        while (endline[0])
-			        {
-				        commandlen++;
-				        endline++;
-			        }
-			        endline[0] = '\n';
-			        endline[1] = 0;  //buffer overflow?			
-		        }
-		        myPowerPCBase = (struct PPCBase*)taskobj->this->tp_PowerPCBase;
-	        }
-	}
+	/* Startup 2.0 removed the ELF-start fixup that used to sit here,
+	   guarded by lib_Version != 18.  It read __start's fifth argument as
+	   a struct TaskObject* and, when the byte at offset 15 happened to be
+	   0xa5, rewrote commandline/wbenchmsg and replaced myPowerPCBase from
+	   taskobj->this->tp_PowerPCBase.  Nothing starts these binaries from
+	   an ELF any more: ppc-warpos-ld writes hunk directly and the 68k
+	   stub always enters through RunPPC with r2 = _LinkerDB, so that
+	   argument was never a TaskObject -- it was the small-data base, and
+	   the test was one data byte away from dereferencing it.  */
 
 	PowerPCBase = (struct Library*)myPowerPCBase;			
 	SysBase = (struct ExecBase*)myPowerPCBase->PPC_SysLib;

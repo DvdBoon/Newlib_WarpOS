@@ -4,9 +4,21 @@
 |            m68k-amigaos-objcopy --set-section-flags \
 |                startup=contents,alloc,load,readonly,code wosstart68k.o
 |
-| GNU as port of the vasm original.  Verified 17 Dec 2026: the 416 bytes of the
-| startup section are BYTE-IDENTICAL to the vasm-built wosstart68k.o, and a
-| linked executable is byte-identical to one built with it.
+| GNU as port of the vasm original.  The port was verified byte-for-byte first:
+| 416 section bytes identical to the vasm-built wosstart68k.o and a linked
+| executable identical to one built with it.
+|
+| STARTUP 2.0 THEN REMOVED THE PP_StackSize WRITE, so it is no longer
+| byte-identical.  The .Lclear loop below zeroes all 144 bytes of PPCArgs, and
+| __ppc_stacksize was a longword that only elf2exe3 --stack ever wrote
+| (elf2exe3/src/convert.c:933).  elf2exe3 is no longer in the chain --
+| ppc-warpos-ld writes hunk directly -- so the longword was always 0 and the
+| move stored 0 over an already-zero field.  0 is also the value WarpOS wants:
+| elf2exe3/README.md:55 and src/convert.h:12 both say PP_StackSize 0 selects
+| the WarpOS default.
+|
+| Anyone restoring elf2exe3 --stack must put __ppc_stacksize back, or the
+| converter errors: "--stack needs a startup that defines __ppc_stacksize".
 |
 | THREE THINGS THIS FILE DEPENDS ON, each measured, not assumed:
 |
@@ -42,8 +54,6 @@
 | works, and an empty argument line ("\n").
 | Everything lives on the stack, so the program can be made resident.
 
-	.globl	__ppc_stacksize
-
 #define _LVOForbid        -132
 #define _LVOFindTask      -294
 #define _LVOGetMsg        -372
@@ -64,7 +74,6 @@
 #define pr_CLI            172
 
 #define PP_CODE           0
-#define PP_STACKSIZE      16
 #define PP_REGS           20
 #define PP_SIZE           144
 
@@ -151,7 +160,6 @@ start:
 	clr.l	(%a0)+
 	dbf	%d0,.Lclear
 	move.l	#_start,PP_CODE(%sp)
-	move.l	__ppc_stacksize(%pc),PP_STACKSIZE(%sp)
 	move.l	%a2,PP_REGS+0*4(%sp)	| d0 -> r3
 	move.l	%a5,PP_REGS+1*4(%sp)	| d1 -> r4
 	move.l	%d3,PP_REGS+8*4(%sp)	| a0 -> r5
@@ -197,12 +205,6 @@ start:
 	movem.l	(%sp)+,%d2-%d7/%a2-%a6
 	rts
 
-	| vasm's "cnop 0,4" pads with nop (0x4e71); .balign would pad with
-	| zeros, so .balignw fills in 2-byte words to match byte for byte.
-	.balignw 4,0x4e71
-__ppc_stacksize:
-	.long	0			| PP_StackSize
-
 .Lppcname:
 	.asciz	"powerpc.library"
 .Ldosname:
@@ -215,3 +217,12 @@ __ppc_stacksize:
 	.ascii	"This program needs powerpc.library (WarpOS)\n"
 .Lerrend:
 	.even
+
+	| THE SECTION SIZE MUST BE A MULTIPLE OF 16.  ppc-warpos-ld emits NO
+	| HUNK_RELOC32 blocks at all when it is not -- silently, at rc=0 -- and
+	| the executable then has nothing to relocate _start and _LinkerDB with.
+	| Measured 17 Dec 2026 by padding this section: 416, 432, 448 and 464
+	| bytes each give 4 relocation blocks; 404, 408, 412, 420, 424, 428 and
+	| 440 each give 0.  Startup 1.1 only worked because it happened to be
+	| exactly 416.  Makefile.startup asserts this; do not remove either.
+	.balign	16
