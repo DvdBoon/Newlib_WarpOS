@@ -427,7 +427,7 @@ int pthread_kill(pthread_t thread, int sig);
 #define close(...) (pthread_testcancel(), close(__VA_ARGS__))
 #define fsync(...) (pthread_testcancel(), fsync(__VA_ARGS__))
 #define read(...) (pthread_testcancel(), read(__VA_ARGS__))
-#ifdef __MORPHOS__
+#ifdef __WARPOS__
 #define select(...) (pthread_testcancel(), select(__VA_ARGS__))
 #endif
 #define sleep(...) (pthread_testcancel(), sleep(__VA_ARGS__))
