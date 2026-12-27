@@ -1,6 +1,14 @@
 # ============================================================================
 #  Makefile.libc -- builds libcwos.a for WarpOS from the configured newlib
-#  build tree plus the FOUR corrections that tree cannot supply.
+#  build tree plus the FIVE corrections that tree cannot supply.
+#
+#    5. lib_a-memcpy.o and lib_a-memmove.o DIFFER.  The tree's string/memcpy.c:73
+#       and memmove.c:101 copy ONE BYTE at a time unless both addresses are a
+#       multiple of 4, and an overlapping backward memmove always does.  The
+#       repo's newlib/string/ copies words at any address and 8 bytes through
+#       the FPU where both addresses fit.  Measured 28 Dec 2026, 1280 bytes:
+#       825 -> 487 ns aligned, 3217 -> 520 ns with both addresses off by 2;
+#       40 parts of a 16 bit picture at an odd x to the card: 21.2 -> 2.9 ms.
 #
 #    4. lib_a-locale.o DIFFERS.  setlocale() reported SUCCESS for a locale it
 #       cannot honour -- measured, setlocale(LC_ALL,"pt_BR") returned "pt_BR"
@@ -67,6 +75,7 @@ RANLIB     := ppc-warpos-ranlib
 STRIP      := ppc-warpos-strip
 NM         := ppc-warpos-nm
 READELF    := ppc-warpos-readelf
+OBJDUMP    := ppc-warpos-objdump
 
 LIB        := libcwos.a
 DROP       := lib_a-lock.o
@@ -84,8 +93,9 @@ PSRC   := $(OBJDIR)/posixsrc
 PMAP   := -ffile-prefix-map=$(CURDIR)/$(PSRC)=/mnt/d/tmp/regexfix/src
 SMAP   := -ffile-prefix-map=$(REPO)newlib/stdlib=$(SRCTREE)/newlib/libc/stdlib
 LMAP   := -ffile-prefix-map=$(REPO)newlib/locale=$(SRCTREE)/newlib/libc/locale
+TMAP   := -ffile-prefix-map=$(REPO)newlib/string=$(SRCTREE)/newlib/libc/string
 
-.PHONY: all check-newlib-h check-tree-cc setenv posix6 locale verify install clean show
+.PHONY: all check-newlib-h check-tree-cc setenv posix6 locale string verify install clean show
 all: $(LIB)
 
 check-newlib-h:
@@ -113,6 +123,19 @@ locale: check-newlib-h | $(OBJDIR)
 	  -o $(CURDIR)/$(OBJDIR)/lib_a-locale.o
 	@echo "locale: repo copy, $$(stat -c%s $(OBJDIR)/lib_a-locale.o) b"
 
+# correction 5 -- the repo's memcpy.c and memmove.c, not the tree's.  Refuses
+# when a copy loop does not store at rising addresses; see newlib/string/wordcopy.h.
+string: check-newlib-h | $(OBJDIR)
+	@for f in memcpy memmove; do \
+	   ( cd $(NB)/libc/string && $(CC) $(DEFS) -I$(TARG) \
+	       -I$(SRCTREE)/newlib/libc/include -I. -I$(SRCTREE)/newlib/libc/string \
+	       $(BASE) $(TMAP) -c $(REPO)newlib/string/$$f.c \
+	       -o $(CURDIR)/$(OBJDIR)/lib_a-$$f.o ) || exit 1; \
+	   $(OBJDUMP) -d $(OBJDIR)/lib_a-$$f.o > $(OBJDIR)/$$f.dis || exit 1; done
+	@python3 -B $(REPO)scripts/storeorder.py $(OBJDIR)/memcpy.dis $(OBJDIR)/memmove.dis \
+	  > $(OBJDIR)/storeorder.txt || { cat $(OBJDIR)/storeorder.txt; echo "stores not in rising order -- refusing"; exit 1; }
+	@echo "string: repo copies, memcpy $$(stat -c%s $(OBJDIR)/lib_a-memcpy.o) b, memmove $$(stat -c%s $(OBJDIR)/lib_a-memmove.o) b, $$(grep -c rising $(OBJDIR)/storeorder.txt) loops store at rising addresses"
+
 # correction 3 -- the six posix objects, by name
 posix6: check-newlib-h | $(OBJDIR)
 	@mkdir -p $(PSRC)
@@ -139,14 +162,15 @@ posix6: check-newlib-h | $(OBJDIR)
 $(OBJDIR):
 	@mkdir -p $@
 
-# assemble: the tree's libc.a, minus correction 2, plus 1, 3 and 4
-$(LIB): check-tree-cc setenv posix6 locale
+# assemble: the tree's libc.a, minus correction 2, plus 1, 3, 4 and 5
+$(LIB): check-tree-cc setenv posix6 locale string
 	@[ -f $(NB)/libc.a ] || { echo "no $(NB)/libc.a -- run make in $(NB) first"; exit 1; }
 	@rm -rf $(OBJDIR)/members && mkdir -p $(OBJDIR)/members
 	@( cd $(OBJDIR)/members && $(AR) x $(NB)/libc.a )
 	@rm -f $(OBJDIR)/members/$(DROP)
 	@cp $(OBJDIR)/lib_a-setenv_r.o $(OBJDIR)/members/
 	@cp $(OBJDIR)/lib_a-locale.o   $(OBJDIR)/members/
+	@cp $(OBJDIR)/lib_a-memcpy.o $(OBJDIR)/lib_a-memmove.o $(OBJDIR)/members/
 	@for f in $(POSIX6); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/; done
 	@$(STRIP) --strip-debug $(OBJDIR)/members/*.o
 	@rm -f $@
@@ -191,7 +215,7 @@ show:
 	@echo "build tree : $(NB)   (libc.a $$(stat -c%s $(NB)/libc.a 2>/dev/null || echo absent) b)"
 	@echo "targ-include: $(TARG)"
 	@echo "dropped    : $(DROP)"
-	@echo "added      : $(POSIX6) + repo setenv_r.c"
+	@echo "added      : $(POSIX6) + repo setenv_r.c, locale.c, memcpy.c, memmove.c"
 	@echo "installed  : $(INSTALLED)"
 
 clean:
