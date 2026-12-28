@@ -36,5 +36,6 @@ static inline void release_raw_file(FILE *fp)
 #define FDFL_SOCKET           (1<<3)  /* file is a socket fd (AmiTCP) */
 #define FDFL_MODESET          (1<<4)  /* try to set mode on close() */
 #define FDFL_FLOCKED          (1<<5)  /* locked by flock() */
+#define FDFL_DELETE           (1<<6)  /* tmpfile(): delete on close() */
 
 #endif

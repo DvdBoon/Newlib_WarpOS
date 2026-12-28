@@ -50,6 +50,7 @@ Supporting OS subroutines required: <<close>>, <<fstat>>, <<getpid>>,
 #endif
 
 #ifdef WARPUP
+#include "fdflags.h"
 int _open_fpr (struct _reent *ptr, const char *file, int flags, int mode, FILE *fp);
 #endif
 
@@ -80,6 +81,12 @@ _tmpfile_r (struct _reent *ptr)
   e = ptr->_errno;
   if (!fp)
     _close_r (ptr, fd);
+#ifdef WARPUP
+  /* AmigaDOS does not delete an open file, so close () does it.  */
+  if (fp)
+    fp->_fdflags |= FDFL_DELETE;
+  else
+#endif
   (void) _remove_r (ptr, f);
   ptr->_errno = e;
   return fp;

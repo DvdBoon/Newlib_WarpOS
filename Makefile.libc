@@ -1,6 +1,11 @@
 # ============================================================================
 #  Makefile.libc -- builds libcwos.a for WarpOS from the configured newlib
-#  build tree plus the SIX corrections that tree cannot supply.
+#  build tree plus the SEVEN corrections that tree cannot supply.
+#
+#    7. lib_a-tmpnam.o and lib_a-tmpfile.o DIFFER.  The tree's tmpnam.c made
+#       names in /tmp, which AmigaDOS reads as a drawer in the parent drawer, and
+#       its tmpfile.c deleted the file while it was open, which AmigaDOS
+#       refuses.  The repo's use T: and leave the deleting to close().
 #
 #    6. lib_a-fdopen.o DIFFERS.  The tree's stdio/fdopen.c returned the
 #       original stream for a copy made by dup(), and a FILE with handle 0 for
@@ -98,6 +103,7 @@ PMAP   := -ffile-prefix-map=$(CURDIR)/$(PSRC)=/mnt/d/tmp/regexfix/src
 SMAP   := -ffile-prefix-map=$(REPO)newlib/stdlib=$(SRCTREE)/newlib/libc/stdlib
 LMAP   := -ffile-prefix-map=$(REPO)newlib/locale=$(SRCTREE)/newlib/libc/locale
 TMAP   := -ffile-prefix-map=$(REPO)newlib/string=$(SRCTREE)/newlib/libc/string
+STDIO  := fdopen tmpfile tmpnam
 IMAP   := -ffile-prefix-map=$(REPO)newlib/stdio=$(SRCTREE)/newlib/libc/stdio
 
 .PHONY: all check-newlib-h check-tree-cc setenv posix6 locale string stdio verify install clean show
@@ -141,13 +147,14 @@ string: check-newlib-h | $(OBJDIR)
 	  > $(OBJDIR)/storeorder.txt || { cat $(OBJDIR)/storeorder.txt; echo "stores not in rising order -- refusing"; exit 1; }
 	@echo "string: repo copies, memcpy $$(stat -c%s $(OBJDIR)/lib_a-memcpy.o) b, memmove $$(stat -c%s $(OBJDIR)/lib_a-memmove.o) b, $$(grep -c rising $(OBJDIR)/storeorder.txt) loops store at rising addresses"
 
-# correction 6 -- the repo's fdopen.c, not the tree's.  Same shape as correction 1.
+# corrections 6 and 7 -- the repo's fdopen.c, tmpfile.c and tmpnam.c, not the tree's.
 stdio: check-newlib-h | $(OBJDIR)
-	@cd $(NB)/libc/stdio && $(CC) $(DEFS) -I$(TARG) \
-	  -I$(SRCTREE)/newlib/libc/include -I. -I$(SRCTREE)/newlib/libc/stdio \
-	  $(BASE) $(IMAP) -c $(REPO)newlib/stdio/fdopen.c \
-	  -o $(CURDIR)/$(OBJDIR)/lib_a-fdopen.o
-	@echo "stdio: repo copy, fdopen $$(stat -c%s $(OBJDIR)/lib_a-fdopen.o) b"
+	@for f in $(STDIO); do \
+	   ( cd $(NB)/libc/stdio && $(CC) $(DEFS) -I$(TARG) \
+	       -I$(SRCTREE)/newlib/libc/include -I. -I$(SRCTREE)/newlib/libc/stdio \
+	       $(BASE) $(IMAP) -c $(REPO)newlib/stdio/$$f.c \
+	       -o $(CURDIR)/$(OBJDIR)/lib_a-$$f.o ) || exit 1; \
+	   echo "stdio: repo copy, $$f $$(stat -c%s $(OBJDIR)/lib_a-$$f.o) b"; done
 
 # correction 3 -- the six posix objects, by name
 posix6: check-newlib-h | $(OBJDIR)
@@ -175,7 +182,7 @@ posix6: check-newlib-h | $(OBJDIR)
 $(OBJDIR):
 	@mkdir -p $@
 
-# assemble: the tree's libc.a, minus correction 2, plus 1, 3, 4, 5 and 6
+# assemble: the tree's libc.a, minus correction 2, plus 1 and 3 to 7
 $(LIB): check-tree-cc setenv posix6 locale string stdio
 	@[ -f $(NB)/libc.a ] || { echo "no $(NB)/libc.a -- run make in $(NB) first"; exit 1; }
 	@rm -rf $(OBJDIR)/members && mkdir -p $(OBJDIR)/members
@@ -184,7 +191,7 @@ $(LIB): check-tree-cc setenv posix6 locale string stdio
 	@cp $(OBJDIR)/lib_a-setenv_r.o $(OBJDIR)/members/
 	@cp $(OBJDIR)/lib_a-locale.o   $(OBJDIR)/members/
 	@cp $(OBJDIR)/lib_a-memcpy.o $(OBJDIR)/lib_a-memmove.o $(OBJDIR)/members/
-	@cp $(OBJDIR)/lib_a-fdopen.o   $(OBJDIR)/members/
+	@for f in $(STDIO); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/ || exit 1; done
 	@for f in $(POSIX6); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/; done
 	@$(STRIP) --strip-debug $(OBJDIR)/members/*.o
 	@rm -f $@
@@ -229,7 +236,7 @@ show:
 	@echo "build tree : $(NB)   (libc.a $$(stat -c%s $(NB)/libc.a 2>/dev/null || echo absent) b)"
 	@echo "targ-include: $(TARG)"
 	@echo "dropped    : $(DROP)"
-	@echo "added      : $(POSIX6) + repo setenv_r.c, locale.c, memcpy.c, memmove.c, fdopen.c"
+	@echo "added      : $(POSIX6) + repo setenv_r.c, locale.c, memcpy.c, memmove.c, $(STDIO:=.c)"
 	@echo "installed  : $(INSTALLED)"
 
 clean:

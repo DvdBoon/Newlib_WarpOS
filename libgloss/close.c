@@ -105,11 +105,13 @@ int _close(int file)
            NameFromFH needs the handle, so the name is taken before Close and
            the protection applied after.  Failing to recover the name or to set
            the protection does not fail the close - the file is shut either
-           way, and returning -1 here would be worse than a wrong mode. */
+           way, and returning -1 here would be worse than a wrong mode.
+           A file from tmpfile() is deleted instead: AmigaDOS refuses that
+           while it is open. */
         char namebuf[PATH_MAX];
         int  havename = 0;
 
-        if (fp->_fdflags & FDFL_MODESET)
+        if (fp->_fdflags & (FDFL_MODESET | FDFL_DELETE))
           havename = NameFromFH(fp->_handle, (STRPTR)namebuf,
                                 (LONG)sizeof namebuf) ? 1 : 0;
 
@@ -130,7 +132,10 @@ int _close(int file)
              select.c where usleep(0) left EINVAL behind. */
           int saved_errno = errno;
 
-          __set_prot(namebuf, (mode_t)fp->_amode);
+          if (fp->_fdflags & FDFL_DELETE)
+            DeleteFile((STRPTR)namebuf);
+          else
+            __set_prot(namebuf, (mode_t)fp->_amode);
           errno = saved_errno;
           }
         }
