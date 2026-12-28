@@ -24,31 +24,62 @@ extern int * __fp;
 extern int __stdin;
 extern int __stdout;
 
+FILE *__sfp(struct _reent *);
 void __close_socket(int s);
+
+/* A stream gives up its descriptor while dup() copies of it are open.
+   fclose() frees its FILE and freopen() gives it another handle, so the
+   copies get a FILE of their own.  */
+static int split_copies(FILE *fp)
+{
+  FILE *raw = __sfp(_REENT);
+
+  if (!raw)
+    return -1;
+  raw->_handle = fp->_handle;
+  raw->_amode = fp->_amode;
+  raw->_fdflags = fp->_fdflags;
+  raw->_open_flags = fp->_open_flags;
+  raw->_fcntl = fp->_fcntl;
+  raw->_nestcnt = fp->_nestcnt - 1;
+  for (int i = 0; i < __maxfd; ++i)
+    if (__fp[i] == (int)fp)
+      __fp[i] = (int)raw;
+  fp->_handle = 0;
+  fp->_amode = 0;
+  fp->_fdflags = 0;
+  fp->_fcntl = 0;
+  fp->_nestcnt = 0;
+  return 0;
+}
 
 int _close(int file)
 {
   int r;
   FILE * fp;	
-  if (file < __maxfd && file > 2)
+  if (file >= 0 && file < __maxfd)
     {
     if (fp = (FILE *)__fp[file])
       {
-      /* A copy of 0, 1 or 2 made by dup(): the handle is the Shell's, so only
-         the number is given back.  __exit_fd() closed it at the end.  Compare
-         the handle, not FDFL_STDIO: freopen() leaves that flag on stdout when
-         it moves it to a file, and that file must be closed.  */
-      if (!(fp->_fdflags & (FDFL_SOCKET | FDFL_DIRLOCK))
-          && (fp->_handle == __stdin || fp->_handle == __stdout))
+      if (fp->_nestcnt)
         {
-        if (fp->_nestcnt)
+        if (fp->_flags == 1 || fp->_file != file)
           fp->_nestcnt--;
+        else if (split_copies(fp) < 0)
+          return -1;
         __fp[file] = 0;
         return 0;
         }
-      if (fp->_nestcnt)
+      /* The Shell closes its own handles; only the number is given back.  */
+      if (!(fp->_fdflags & (FDFL_SOCKET | FDFL_DIRLOCK))
+          && (fp->_handle == __stdin || fp->_handle == __stdout))
         {
-        fp->_nestcnt--;
+        fp->_handle = 0;
+        fp->_fdflags = 0;
+        fp->_fcntl = 0;
+        __fp[file] = 0;
+        if (fp->_flags == 1)
+          release_raw_file(fp);
         return 0;
         }
       if (fp->_fdflags & FDFL_SOCKET)
@@ -108,6 +139,8 @@ int _close(int file)
         fp->_fcntl = 0;
         fp->_amode = 0;
         __fp[file] = 0;
+        if (fp->_flags == 1)
+          release_raw_file(fp);
         return 0;
       }
     }

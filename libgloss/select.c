@@ -145,7 +145,7 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
               tcp_nfds = fp->_handle + 1;
           }
           else if (!(fp->_fdflags & FDFL_DIRLOCK)) {
-            if (fp->_flags & __SRD) {
+            if ((fp->_fcntl & O_ACCMODE) != O_WRONLY) {
               if (fp->_fdflags & FDFL_INTERACTIVE) {
                 FD_SET(i,&blockfds);
                 nblock++;
@@ -179,7 +179,7 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
               tcp_nfds = fp->_handle + 1;
           }
           else if (!(fp->_fdflags & FDFL_DIRLOCK)) {
-            if (fp->_flags & __SWR) {
+            if ((fp->_fcntl & O_ACCMODE) != O_RDONLY) {
               FD_SET(i,writefds);
               nfile++;
             }

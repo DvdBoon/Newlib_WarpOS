@@ -93,40 +93,43 @@ void __seterrno(void)
   errno=*ptr;
 }
 
-int getfd (void)
+/* The lowest free number from fd up.  */
+int getfd_from (int fd)
 {
-int fd = 3;
-while(fd < __maxfd) 
+while(fd < __maxfd)
   {
   if (!__fp[fd])
 	break;
   ++fd;
   }
-  
-  if (fd == __maxfd)
+
+  while (fd >= __maxfd)
     {
     int n = __maxfd + __maxfd + 8;
-    __fp = (int*)realloc(__fp, n * sizeof(int));
-    if (!__fp) 
+    int *grown = realloc(__fp, n * sizeof(int));
+    if (!grown)
       {
 	errno = ENOMEM;
 	return -1;
       }
 
+    __fp = grown;
     while (__maxfd < n)
 	__fp[__maxfd++] = 0;
     }
 return fd;
 }
 
+int getfd (void)
+{
+return getfd_from(0);
+}
+
+static int open_file (const char *, int, mode_t, FILE *);
+
 int _open_fp (const char *origname, int flags, mode_t mode, FILE *fp)
 {  
-struct FileInfoBlock fib;  /* longword-aligned! */
   int fd;
-  va_list vl;
-  BPTR fh=0,lock;
-  int existed = 0;              /* Lock() below proved the file is there */
-  struct _reent *ptr = _REENT;
   errno = 0;
 
   if (origname == NULL) {
@@ -155,11 +158,24 @@ struct FileInfoBlock fib;  /* longword-aligned! */
     errno = EINVAL;
     return -1;
   }
-  if (!fp)	
-    fp = __sfp(_REENT);
+  /* fopen() and freopen() give their own FILE back when this fails.  */
+  if (fp)
+    return open_file(origname, flags, mode, fp);
+  fp = __sfp(_REENT);
   if (!fp)
     return -1;
+  fd = open_file(origname, flags, mode, fp);
+  if (fd < 0)
+    release_raw_file(fp);
+  return fd;
+}
 
+static int open_file (const char *origname, int flags, mode_t mode, FILE *fp)
+{
+  struct FileInfoBlock fib;  /* longword-aligned! */
+  int fd;
+  BPTR fh=0,lock;
+  int existed = 0;              /* Lock() below proved the file is there */
   STRPTR name = (STRPTR)__amigapath(origname);
 
   if ((fd = getfd()) < 0)
@@ -326,6 +342,8 @@ struct FileInfoBlock fib;  /* longword-aligned! */
       rc = fh ? 0 : -1;
     }
     if (rc == -1) {
+      if (fh)
+        Close(fh);
       errno = EIO; /* @@@ truncating failed */
       return -1;
     }

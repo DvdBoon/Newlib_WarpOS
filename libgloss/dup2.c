@@ -36,8 +36,16 @@ int dup2_r(struct _reent *ptr, int oldd, int newd)
     return -1;
     }
 
-  if (newfp = (FILE *)__fp[newd]) 
-    close(newd);
+  if (oldd == newd)
+    return newd;
+
+  if (newfp = (FILE *)__fp[newd])
+    {
+    if (close(newd) < 0)
+      return -1;
+    /* oldd can be a copy of newd: then close() gave it another FILE.  */
+    oldfp = (FILE *)__fp[oldd];
+    }
 
   if (oldfp->_fdflags & FDFL_SOCKET) {
     if (__init_bsdsocket(-1) >= 0) {

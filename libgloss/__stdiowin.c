@@ -188,7 +188,7 @@ void __init_fd()
 
 void __exit_fd()
 {
-  for (int i = 3; i < __maxfd; ++i)
+  for (int i = 0; i < __maxfd; ++i)
     {
     if (__fp[i])
       close(i);

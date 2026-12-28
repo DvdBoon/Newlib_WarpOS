@@ -23,7 +23,7 @@
 extern int * __fp;
 extern int __maxfd;
 
-int getfd (void);
+int getfd_from (int);
 
 int fcntl(int fd, int cmd, ...)
 {
@@ -43,12 +43,19 @@ int fcntl(int fd, int cmd, ...)
 
   switch (cmd) {
     case F_DUPFD:
-      if ((newfd = getfd()) < 0) {
+      newfd = va_arg(vl,int);
+      if (newfd < 0 || newfd > 1023) {
+        errno = EINVAL;
+        rc = -1;
+        break;
+      }
+      if ((newfd = getfd_from(newfd)) < 0) {
         rc = -1;
         break;
       }
       __fp[newfd] = (int)fp;
       fp->_nestcnt++;
+      rc = newfd;
       break;
 
     case F_GETFD:

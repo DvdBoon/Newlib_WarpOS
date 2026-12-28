@@ -24,7 +24,7 @@ int __socket2fd_r(struct _reent *ptr, int s)
   FILE * fp;
   if (s >= 0)
     {
-    for (fd=3; fd<__maxfd; fd++)
+    for (fd=0; fd<__maxfd; fd++)
       {
       if (fp = (FILE *) __fp[fd])
         {
