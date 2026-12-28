@@ -21,6 +21,8 @@
 extern void __seterrno(void);
 extern int __maxfd;
 extern int * __fp;
+extern int __stdin;
+extern int __stdout;
 
 void __close_socket(int s);
 
@@ -32,6 +34,18 @@ int _close(int file)
     {
     if (fp = (FILE *)__fp[file])
       {
+      /* A copy of 0, 1 or 2 made by dup(): the handle is the Shell's, so only
+         the number is given back.  __exit_fd() closed it at the end.  Compare
+         the handle, not FDFL_STDIO: freopen() leaves that flag on stdout when
+         it moves it to a file, and that file must be closed.  */
+      if (!(fp->_fdflags & (FDFL_SOCKET | FDFL_DIRLOCK))
+          && (fp->_handle == __stdin || fp->_handle == __stdout))
+        {
+        if (fp->_nestcnt)
+          fp->_nestcnt--;
+        __fp[file] = 0;
+        return 0;
+        }
       if (fp->_nestcnt)
         {
         fp->_nestcnt--;

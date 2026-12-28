@@ -26,6 +26,7 @@
 #pragma pack(pop)
 
 extern void __call_exitprocs (int code, void *d);
+extern void __sinit (struct _reent *);
 static int __pathconv;
 
 int __maxfd;
@@ -178,6 +179,10 @@ void __init_fd()
   __stdin = Input();
   __stdout = Output();
   __stderr = __stdout;
+
+  /* This fills __fp[0], [1] and [2].  stdio did it on its first use, so
+     write (1, ...) before that failed with EBADF.  */
+  __sinit (_GLOBAL_REENT);
 }
 
 
