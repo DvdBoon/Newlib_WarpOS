@@ -84,23 +84,30 @@ _fdopen_r (struct _reent *ptr,
 #endif
 
 #ifdef WARPUP
-  /* __fp holds __maxfd entries.  The HAVE_FCNTL block above would have
-     rejected a bad fd through _fcntl_r(), but HAVE_FCNTL is not defined for
-     this host, so nothing has validated fd by this point. */
-  if (fd < 0 || fd >= __maxfd)
+  /* __fp holds __maxfd entries, 0 for a number that is not open.  The
+     HAVE_FCNTL block above would have rejected a bad fd through _fcntl_r(),
+     but HAVE_FCNTL is not defined for this host, so nothing has validated fd
+     by this point. */
+  if (fd < 0 || fd >= __maxfd || !__fp[fd])
     {
       ptr->_errno = EBADF;
       return 0;
     }
-  if (!(__fp[fd]))
+  /* open() leaves _flags at 1; such a FILE becomes the stream.  A copy made by
+     dup() has the FILE of the original.  When that is a stream already it stays
+     as it is and the copy gets a FILE of its own, which reads, writes and
+     closes through __fp[fd] like any other stream. */
+  fp = (FILE *)__fp[fd];
+  if (fp->_flags != 1)
     {
-#endif
+      if (fp->_file == fd)	/* the stream of fd itself keeps its buffer */
+	flags |= fp->_flags & (__SLBF | __SNBF | __SMBF);
+      else if ((fp = __sfp (ptr)) == 0)
+	return 0;
+    }
+#else
   if ((fp = __sfp (ptr)) == 0)
     return 0;
-#ifdef WARPUP
-    }
-  else
-    fp = (FILE *)__fp[fd];    
 #endif
 
   _newlib_flockfile_start (fp);
@@ -115,10 +122,6 @@ _fdopen_r (struct _reent *ptr,
     _fcntl_r (ptr, fd, F_SETFL, fdflags | O_APPEND);
 #endif
   fp->_file = fd;
-#ifdef WARPUP
-  if (fd>-1)
-    __fp[fd] = (int) fp;
-#endif
   fp->_cookie = (void *) fp;
 
 #undef _read
