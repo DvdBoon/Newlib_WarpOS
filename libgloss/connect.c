@@ -9,6 +9,7 @@
  */
 
 
+#include <errno.h>
 #include "bsdsocket.h"
 
 
@@ -19,7 +20,13 @@ int __Pconnect(int fd, const struct sockaddr *a, socklen_t l)
   if ((s = __init_bsdsocket(fd)) >= 0) {
     r = connect(s,a,l);
     if (r == -1)
+     {
      errno = Errno();
+     /* bsdsocket.library says 36, which is EIDRM in newlib's errno.h.
+        Programs with a non-blocking socket wait for EINPROGRESS. */
+     if (errno == 36)
+       errno = EINPROGRESS;
+     }
     return r;
     }
 

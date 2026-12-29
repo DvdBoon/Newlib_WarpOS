@@ -12,7 +12,9 @@
 #include <stdarg.h>
 #include <errno.h>
 #include <stdio.h>
+#include <fcntl.h>
 #include "bsdsocket.h"
+#include <sys/ioctl.h>
 
 extern int * __fp;
 extern int __maxfd;
@@ -39,6 +41,13 @@ int ioctl(int fd, unsigned long request, ...)
       r = IoctlSocket(s,request,arg);
       if (r == -1)
         errno = Errno();
+      else if (request == FIONBIO) {
+        /* fcntl(F_GETFL) reports it */
+        if (*(LONG *)arg)
+          fp->_fcntl |= O_NONBLOCK;
+        else
+          fp->_fcntl &= ~O_NONBLOCK;
+      }
       return r;
     }
   }

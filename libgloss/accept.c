@@ -8,7 +8,11 @@
  * Adapted for NewLib3 by Dennis van der Boon in 2018
  */
 
+#include <fcntl.h>
+#include <stdio.h>
 #include "bsdsocket.h"
+
+extern int * __fp;
 
 int __Paccept(int fd, struct sockaddr *a, socklen_t *l)
 {
@@ -33,6 +37,10 @@ int __Paccept(int fd, struct sockaddr *a, socklen_t *l)
       else
         errno = Errno();
     }
+    else
+      /* The new socket has the non-blocking state of the listening one;
+         fcntl(F_GETFL) reports it. */
+      ((FILE *)__fp[r])->_fcntl |= ((FILE *)__fp[fd])->_fcntl & O_NONBLOCK;
 
     return r;
     }
