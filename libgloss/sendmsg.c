@@ -18,7 +18,7 @@ int __Psendmsg(int fd, const struct msghdr *msg, int flags)
     {
     r = sendmsg(s,(struct msghdr *)msg,flags);
     if (r == -1)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return -1;

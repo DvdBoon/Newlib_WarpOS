@@ -19,7 +19,7 @@ int __socket_select(int nfds,fd_set *rd,fd_set *wr,fd_set *ex,
     {
     r = WaitSelect(nfds,rd,wr,ex,timeout,sigmask);
     if (r == -1)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   /* WAS "return 5". It is UNREACHABLE and this change is tidying, not a bug

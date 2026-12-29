@@ -78,9 +78,8 @@ int _fstat (int fd, struct stat *st)
      hand the lock to ROM.  MEASURED, not reasoned: dosprobe2 step 6
      (fopen("", "r")) died with Guru 00000003, ACPU_AddressErr, failpc
      $00F81902 in Kickstart ROM, while steps 2-5 proved Lock("")/Examine/
-     Open("") are all safe.  fopen reaches here because fopen.c:169 calls
-     setvbuf() on every read-mode FILE, setvbuf.c:136 calls __swhatbuf_r()
-     before its own "if (size == 0)", and makebuf.c:96 calls _fstat_r().
+     Open("") are all safe.  stdio reaches here when it makes the buffer of a
+     FILE: makebuf.c:96 calls _fstat_r().
      Examine() is the Lock-taking call, and __mystat (__stdiowin.c:168-174)
      already turns fib_DirEntryType >= 0 into S_IFDIR. */
   if (fp->_fdflags & FDFL_DIRLOCK) {
@@ -94,7 +93,7 @@ int _fstat (int fd, struct stat *st)
   if (((struct FileHandle *)BADDR(handle))->fh_Type) {
     if (!ExamineFH(handle,fib)) {
       len = 0; pos = Seek(handle,0,OFFSET_END);
-      if (pos >= 0 && (IoErr() != ERROR_ACTION_NOT_KNOWN))
+      if (pos >= 0)
         len = Seek(handle,pos,OFFSET_BEGINNING);
       fib->fib_DiskKey      = (ino_t)~((LONG)handle);
       fib->fib_DirEntryType = -1;
@@ -104,8 +103,12 @@ int _fstat (int fd, struct stat *st)
       DateStamp(&fib->fib_Date);
     }
     __mystat(st,fib);
-    if (Seek(handle,0,OFFSET_CURRENT),IoErr())
+    /* IoErr() can still hold an older error after a Seek() that succeeds. */
+    if (Seek(handle,0,OFFSET_CURRENT) == -1)
+      {
       st->st_mode = ((st->st_mode & ~S_IFREG) | S_IFCHR);
+      st->st_blksize = 512;
+      }
   }
   FreeDosObject(DOS_FIB,fib); return 0;
 }

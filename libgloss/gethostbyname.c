@@ -18,7 +18,7 @@ struct hostent *__Pgethostbyname(const char *n)
     {
     r = gethostbyname(n);
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0;

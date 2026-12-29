@@ -18,7 +18,7 @@ int __Plisten(int fd, int bl)
     {
     r = listen(s,bl);
     if (r == -1)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return -1;

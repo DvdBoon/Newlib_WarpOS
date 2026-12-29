@@ -18,7 +18,7 @@ int __Precvmsg(int fd, struct msghdr *msg, int flags)
     {
     r = recvmsg(s,msg,flags);
     if (r == -1)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return -1;

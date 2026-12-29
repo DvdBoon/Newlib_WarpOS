@@ -18,7 +18,7 @@ struct protoent *__Pgetprotobyname(const char *n)
     {
     r = getprotobyname(n);
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0;

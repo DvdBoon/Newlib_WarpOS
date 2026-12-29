@@ -40,7 +40,7 @@ int ioctl(int fd, unsigned long request, ...)
     if ((s = __init_bsdsocket(fd)) >= 0) {
       r = IoctlSocket(s,request,arg);
       if (r == -1)
-        errno = Errno();
+        errno = __socket_errno();
       else if (request == FIONBIO) {
         /* fcntl(F_GETFL) reports it */
         if (*(LONG *)arg)

@@ -18,7 +18,7 @@ int __Psetsockopt(int fd, int lev, int nam, const void *val, socklen_t len)
     {
     r = setsockopt(s,lev,nam,val,len);
     if (r == -1)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return -1;

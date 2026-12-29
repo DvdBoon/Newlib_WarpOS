@@ -19,7 +19,7 @@ in_addr_t __Pinet_addr(const char *n)
     {
     r = inet_addr(n);
     if (r == INADDR_NONE)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return INADDR_NONE;

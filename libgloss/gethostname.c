@@ -26,7 +26,7 @@ int __Pgethostname(char *name, size_t len)
     {
     r = gethostname(name,len);
     if (r == -1)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   else {

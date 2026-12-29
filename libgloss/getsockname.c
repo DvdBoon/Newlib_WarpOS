@@ -18,7 +18,7 @@ int __Pgetsockname(int fd, struct sockaddr *a, socklen_t *l)
     {
     r = getsockname(s,a,(LONG *)l);
     if (r == -1)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return -1;

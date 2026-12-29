@@ -27,7 +27,7 @@ int __Psocket(int domain,int type,int proto)
       if (s >= 0)
         CloseSocket(s);
       else
-        errno = Errno();
+        errno = __socket_errno();
       }
 
     return r;

@@ -8,6 +8,7 @@
  * Adapted for NewLib3 by Dennis van der Boon in 2019
  */
 
+#define __LINUX_ERRNO_EXTENSIONS__
 #include "bsdsocket.h"
 
 #pragma pack(push,2)
@@ -37,6 +38,39 @@ void _EXIT_4_bsdsocket(void)
 }
 
 
+/* bsdsocket.library has BSD error numbers, errno.h has newlib's.  Errno() and
+   SO_ERROR both go through this table; a number that is not in it means the
+   same in both, or is unknown, and stays as it is. */
+int __socket_error(int error)
+{
+  static const unsigned char errors[] = {
+    [11] = EDEADLK,
+    [35] = EWOULDBLOCK, [36] = EINPROGRESS, [37] = EALREADY,
+    [38] = ENOTSOCK, [39] = EDESTADDRREQ, [40] = EMSGSIZE,
+    [41] = EPROTOTYPE, [42] = ENOPROTOOPT, [43] = EPROTONOSUPPORT,
+    [44] = ESOCKTNOSUPPORT, [45] = EOPNOTSUPP, [46] = EPFNOSUPPORT,
+    [47] = EAFNOSUPPORT, [48] = EADDRINUSE, [49] = EADDRNOTAVAIL,
+    [50] = ENETDOWN, [51] = ENETUNREACH, [52] = ENETRESET,
+    [53] = ECONNABORTED, [54] = ECONNRESET, [55] = ENOBUFS,
+    [56] = EISCONN, [57] = ENOTCONN, [58] = ESHUTDOWN,
+    [59] = ETOOMANYREFS, [60] = ETIMEDOUT, [61] = ECONNREFUSED,
+    [62] = ELOOP, [63] = ENAMETOOLONG, [64] = EHOSTDOWN,
+    [65] = EHOSTUNREACH, [66] = ENOTEMPTY, [67] = EPROCLIM,
+    [68] = EUSERS, [69] = EDQUOT, [70] = ESTALE, [71] = EREMOTE,
+    [77] = ENOLCK, [78] = ENOSYS, [79] = EFTYPE
+  };
+
+  if ((unsigned)error < sizeof(errors) && errors[error])
+    return errors[error];
+  return error;
+}
+
+int __socket_errno(void)
+{
+  return __socket_error(Errno());
+}
+
+
 int __init_bsdsocket(int s)
 {
   FILE * fp;
@@ -54,14 +88,13 @@ int __init_bsdsocket(int s)
      the old object entirely, so gcc had already dropped the unused static at
      -O2.  Removing it is source tidying, not a saving. */
   if (!SocketBase) {
-    struct TagItem tags[3];
+    struct TagItem tags[2];
 
     if (SocketBase = OpenLibrary("bsdsocket.library",4)) {
-      tags[0].ti_Tag = SBTM_SETVAL(SBTC_ERRNOPTR(sizeof(errno)));
-      tags[0].ti_Data = (ULONG)__errno();
-      tags[1].ti_Tag = SBTM_SETVAL(SBTC_LOGTAGPTR);
-      tags[1].ti_Data = (ULONG)getprogname();
-      tags[2].ti_Tag = TAG_DONE;
+      /* No SBTC_ERRNOPTR: the library would write its own numbers in errno. */
+      tags[0].ti_Tag = SBTM_SETVAL(SBTC_LOGTAGPTR);
+      tags[0].ti_Data = (ULONG)getprogname();
+      tags[1].ti_Tag = TAG_DONE;
       if (SocketBaseTagList(tags) != 0) {
         CloseLibrary(SocketBase);
         SocketBase = NULL;

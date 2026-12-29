@@ -1,6 +1,13 @@
 # ============================================================================
 #  Makefile.libc -- builds libcwos.a for WarpOS from the configured newlib
-#  build tree plus the SEVEN corrections that tree cannot supply.
+#  build tree plus the EIGHT corrections that tree cannot supply.
+#
+#    8. lib_a-fopen.o, lib_a-makebuf.o and lib_a-fseeko.o DIFFER.  The tree's
+#       fopen.c gave a buffer of 16 KB to files that are read only; one opened
+#       with "w" or "a" had 1024 bytes.  With HAVE_BLKSIZE stdio takes
+#       st_blksize, which __stdiowin.c sets to 16384 for a file.  makebuf.c
+#       and fseeko.c are the tree's own.  Measured 29 Dec 2026, 512 KB with
+#       putc(): 3.28 -> 0.86 s.
 #
 #    7. lib_a-tmpnam.o and lib_a-tmpfile.o DIFFER.  The tree's tmpnam.c made
 #       names in /tmp, which AmigaDOS reads as a drawer in the parent drawer, and
@@ -104,9 +111,10 @@ SMAP   := -ffile-prefix-map=$(REPO)newlib/stdlib=$(SRCTREE)/newlib/libc/stdlib
 LMAP   := -ffile-prefix-map=$(REPO)newlib/locale=$(SRCTREE)/newlib/libc/locale
 TMAP   := -ffile-prefix-map=$(REPO)newlib/string=$(SRCTREE)/newlib/libc/string
 STDIO  := fdopen tmpfile tmpnam
+BLKSIZE := fopen makebuf fseeko
 IMAP   := -ffile-prefix-map=$(REPO)newlib/stdio=$(SRCTREE)/newlib/libc/stdio
 
-.PHONY: all check-newlib-h check-tree-cc setenv posix6 locale string stdio verify install clean show
+.PHONY: all check-newlib-h check-tree-cc setenv posix6 locale string stdio blksize verify install clean show
 all: $(LIB)
 
 check-newlib-h:
@@ -156,6 +164,16 @@ stdio: check-newlib-h | $(OBJDIR)
 	       -o $(CURDIR)/$(OBJDIR)/lib_a-$$f.o ) || exit 1; \
 	   echo "stdio: repo copy, $$f $$(stat -c%s $(OBJDIR)/lib_a-$$f.o) b"; done
 
+# correction 8 -- the repo's fopen.c, and the tree's makebuf.c and fseeko.c, with HAVE_BLKSIZE.
+blksize: check-newlib-h | $(OBJDIR)
+	@for f in $(BLKSIZE); do \
+	   s=$(SRCTREE)/newlib/libc/stdio/$$f.c; [ $$f = fopen ] && s=$(REPO)newlib/stdio/$$f.c; \
+	   ( cd $(NB)/libc/stdio && $(CC) $(DEFS) -I$(TARG) \
+	       -I$(SRCTREE)/newlib/libc/include -I. -I$(SRCTREE)/newlib/libc/stdio \
+	       $(BASE) -DHAVE_BLKSIZE $(IMAP) -c $$s \
+	       -o $(CURDIR)/$(OBJDIR)/lib_a-$$f.o ) || exit 1; \
+	   echo "blksize: $$f $$(stat -c%s $(OBJDIR)/lib_a-$$f.o) b"; done
+
 # correction 3 -- the six posix objects, by name
 posix6: check-newlib-h | $(OBJDIR)
 	@mkdir -p $(PSRC)
@@ -182,8 +200,8 @@ posix6: check-newlib-h | $(OBJDIR)
 $(OBJDIR):
 	@mkdir -p $@
 
-# assemble: the tree's libc.a, minus correction 2, plus 1 and 3 to 7
-$(LIB): check-tree-cc setenv posix6 locale string stdio
+# assemble: the tree's libc.a, minus correction 2, plus 1 and 3 to 8
+$(LIB): check-tree-cc setenv posix6 locale string stdio blksize
 	@[ -f $(NB)/libc.a ] || { echo "no $(NB)/libc.a -- run make in $(NB) first"; exit 1; }
 	@rm -rf $(OBJDIR)/members && mkdir -p $(OBJDIR)/members
 	@( cd $(OBJDIR)/members && $(AR) x $(NB)/libc.a )
@@ -191,7 +209,7 @@ $(LIB): check-tree-cc setenv posix6 locale string stdio
 	@cp $(OBJDIR)/lib_a-setenv_r.o $(OBJDIR)/members/
 	@cp $(OBJDIR)/lib_a-locale.o   $(OBJDIR)/members/
 	@cp $(OBJDIR)/lib_a-memcpy.o $(OBJDIR)/lib_a-memmove.o $(OBJDIR)/members/
-	@for f in $(STDIO); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/ || exit 1; done
+	@for f in $(STDIO) $(BLKSIZE); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/ || exit 1; done
 	@for f in $(POSIX6); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/; done
 	@$(STRIP) --strip-debug $(OBJDIR)/members/*.o
 	@rm -f $@
@@ -236,7 +254,7 @@ show:
 	@echo "build tree : $(NB)   (libc.a $$(stat -c%s $(NB)/libc.a 2>/dev/null || echo absent) b)"
 	@echo "targ-include: $(TARG)"
 	@echo "dropped    : $(DROP)"
-	@echo "added      : $(POSIX6) + repo setenv_r.c, locale.c, memcpy.c, memmove.c, $(STDIO:=.c)"
+	@echo "added      : $(POSIX6) + repo setenv_r.c, locale.c, memcpy.c, memmove.c, $(STDIO:=.c) $(BLKSIZE:=.c)"
 	@echo "installed  : $(INSTALLED)"
 
 clean:

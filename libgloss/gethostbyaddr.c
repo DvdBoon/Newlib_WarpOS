@@ -18,7 +18,7 @@ struct hostent *__Pgethostbyaddr(const char *a, socklen_t l, int t)
     {
     r = gethostbyaddr(a,l,t);
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0;

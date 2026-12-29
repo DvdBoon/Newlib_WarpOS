@@ -18,7 +18,7 @@ char *inet_ntoa(struct in_addr in)
     {
     r = Inet_NtoA((ULONG)(in).s_addr);
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0; /* @@@ */

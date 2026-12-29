@@ -18,7 +18,7 @@ struct servent *__Pgetservbyname(const char *n, const char *p)
     {
     r = getservbyname(n,p);
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0;

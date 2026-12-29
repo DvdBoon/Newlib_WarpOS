@@ -18,7 +18,7 @@ long __Pgethostid(void)
     {
     r = (long)gethostid();
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0;  /* @@@ shouldn't fail? */

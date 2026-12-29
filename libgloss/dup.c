@@ -60,7 +60,7 @@ int dup_r(struct _reent *ptr, int oldd)
         /* Dup2Socket() ITSELF failed, and this is where Errno() belongs.  No
            errno was set here at all: control fell to the return below with
            whatever errno happened to hold. */
-        errno = Errno();
+        errno = __socket_errno();
     }
     return -1;
   }

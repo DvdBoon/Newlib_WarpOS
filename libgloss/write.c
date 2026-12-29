@@ -41,7 +41,7 @@ int _write (int fd, char *ptr, int len)
       {
       res = send(n, ptr, len, 0);
       if (res == -1)
-        errno = Errno();
+        errno = __socket_errno();
       return res;
       }
     return EOF;

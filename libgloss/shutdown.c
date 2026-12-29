@@ -18,7 +18,7 @@ int __Pshutdown(int fd, int how)
     {
     r = shutdown(s,how);
     if (r == -1)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return -1;

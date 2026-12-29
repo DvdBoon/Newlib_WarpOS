@@ -18,7 +18,7 @@ struct netent *__Pgetnetbyname(const char *n)
     {
     r = getnetbyname(n);
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0;

@@ -18,7 +18,7 @@ struct netent *__Pgetnetbyaddr(unsigned long n, int t)
     {
     r = getnetbyaddr(n,t);
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0;

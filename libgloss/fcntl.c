@@ -98,7 +98,7 @@ int fcntl(int fd, int cmd, ...)
           break;
         }
         if (IoctlSocket(s,FIONBIO,(char *)&on) == -1) {
-          errno = Errno();
+          errno = __socket_errno();
           rc = -1;
           break;
         }

@@ -25,6 +25,8 @@
 /* Prototypes */
 
 int __init_bsdsocket(int);
+int __socket_error(int);
+int __socket_errno(void);
 void __close_socket(int);
 int __socket2fd(int);
 int __socket_select(int,fd_set *,fd_set *,fd_set *,

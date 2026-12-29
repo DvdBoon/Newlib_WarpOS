@@ -18,7 +18,7 @@ int __Psend(int fd, const void *buf, size_t len, int flags)
     {
     r = send(s,buf,len,flags);
     if (r == -1)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return -1;

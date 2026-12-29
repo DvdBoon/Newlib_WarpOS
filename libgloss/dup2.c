@@ -70,7 +70,7 @@ int dup2_r(struct _reent *ptr, int oldd, int newd)
       else
         /* Dup2Socket() itself failed -- Errno() belongs here, and nothing set
            it before. */
-        errno = Errno();
+        errno = __socket_errno();
     }
     return -1;
   }

@@ -56,17 +56,12 @@ extern int * __fp;
  *   newlib/libc/stdio/fopen.c:157-158  __SAPP -> _fseek_r(.., SEEK_END),
  *                                      which needs a buffer, so __smakebuf
  *                                      runs; append modes only
- *   newlib/libc/stdio/fopen.c:167-169  setvbuf(.., 16384) for __SRD/__SRW
- *                                      only, with an explicit size --
- *                                      setvbuf.c:133 says it deliberately
- *                                      does NOT check isatty, which is why
- *                                      "r" and "w" stay at errno 0
  *   newlib/libc/stdio/makebuf.c:109    *couldbetty = S_ISCHR(st.st_mode)
  *   newlib/libc/stdio/makebuf.c:68     if (couldbetty && _isatty_r(..)) --
  *                                      isatty is asked ONLY about an fd that
  *                                      fstat called a character device
  *   libgloss/fstat.c:68-69             rewrites st_mode to S_IFCHR when a
- *                                      Seek leaves IoErr set, which is what
+ *                                      Seek fails, which is what
  *                                      makes /dev/null one: measured
  *                                      st_mode 020777, S_ISCHR=1, against a
  *                                      regular file's 0100644

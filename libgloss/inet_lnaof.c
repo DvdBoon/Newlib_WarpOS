@@ -18,7 +18,7 @@ in_addr_t inet_lnaof(struct in_addr in)
     {
     r = (in_addr_t)Inet_LnaOf((LONG)(in).s_addr);
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0; /* @@@ */

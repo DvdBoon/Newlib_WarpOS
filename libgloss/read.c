@@ -40,7 +40,7 @@ int _read (int fd, char *ptr, int len)
       {
       res = recv(n, ptr, len, 0);
       if (res == -1)
-        errno = Errno();
+        errno = __socket_errno();
       return res;
       }
     return EOF;

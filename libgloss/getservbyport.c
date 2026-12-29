@@ -18,7 +18,7 @@ struct servent *__Pgetservbyport(int p, const char *a)
     {
     r = getservbyport(p,a);
     if (!r)
-     errno = Errno();
+     errno = __socket_errno();
     return r;
     }
   return 0;

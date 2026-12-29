@@ -13,6 +13,7 @@
 #include "bsdsocket.h"
 
 extern int * __fp;
+int close(int);
 
 int __Paccept(int fd, struct sockaddr *a, socklen_t *l)
 {
@@ -35,12 +36,21 @@ int __Paccept(int fd, struct sockaddr *a, socklen_t *l)
       if (newsock >= 0)
         CloseSocket(newsock);
       else
-        errno = Errno();
+        errno = __socket_errno();
     }
-    else
-      /* The new socket has the non-blocking state of the listening one;
-         fcntl(F_GETFL) reports it. */
-      ((FILE *)__fp[r])->_fcntl |= ((FILE *)__fp[fd])->_fcntl & O_NONBLOCK;
+    else if (((FILE *)__fp[fd])->_fcntl & O_NONBLOCK)
+      {
+      /* The new socket has the non-blocking state of the listening one.  Not
+         every TCP/IP stack does that by itself. */
+      if (fcntl(r,F_SETFL,O_NONBLOCK) < 0)
+        {
+        int error = errno;
+
+        close(r);
+        errno = error;
+        return -1;
+        }
+      }
 
     return r;
     }
