@@ -18,7 +18,7 @@ in_addr_t __Pinet_addr(const char *n)
   if (__init_bsdsocket(-1) >= 0)
     {
     r = inet_addr(n);
-    if (r = INADDR_NONE)
+    if (r == INADDR_NONE)
      errno = Errno();
     return r;
     }
