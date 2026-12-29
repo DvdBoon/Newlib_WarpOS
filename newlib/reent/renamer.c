@@ -19,7 +19,7 @@
 
 #ifdef WARPUP
 #define HAVE_RENAME
-#define _rename rename
+int _rename (const char *, const char *);	/* libgloss/rename.c */
 #endif
 
 /* We use the errno variable used by the system dependent layer.  */
@@ -67,9 +67,5 @@ _rename_r (struct _reent *ptr,
 #endif
   return ret;
 }
-
-#ifdef WARPUP
-#undef _rename
-#endif
 
 #endif /* ! defined (REENTRANT_SYSCALLS_PROVIDED) */

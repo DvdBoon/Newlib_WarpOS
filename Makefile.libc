@@ -1,6 +1,11 @@
 # ============================================================================
 #  Makefile.libc -- builds libcwos.a for WarpOS from the configured newlib
-#  build tree plus the EIGHT corrections that tree cannot supply.
+#  build tree plus the NINE corrections that tree cannot supply.
+#
+#    9. lib_a-renamer.o DIFFERS.  The tree's _rename_r() called rename(), and
+#       both newlib and libgloss had a function of that name.  With newlib's
+#       own, rename() and _rename_r() called each other without end, which
+#       stopped the PPC.  libgloss's is called _rename() now.
 #
 #    8. lib_a-fopen.o, lib_a-makebuf.o and lib_a-fseeko.o DIFFER.  The tree's
 #       fopen.c gave a buffer of 16 KB to files that are read only; one opened
@@ -112,9 +117,10 @@ LMAP   := -ffile-prefix-map=$(REPO)newlib/locale=$(SRCTREE)/newlib/libc/locale
 TMAP   := -ffile-prefix-map=$(REPO)newlib/string=$(SRCTREE)/newlib/libc/string
 STDIO  := fdopen tmpfile tmpnam
 BLKSIZE := fopen makebuf fseeko
+RMAP   := -ffile-prefix-map=$(REPO)newlib/reent=$(SRCTREE)/newlib/libc/reent
 IMAP   := -ffile-prefix-map=$(REPO)newlib/stdio=$(SRCTREE)/newlib/libc/stdio
 
-.PHONY: all check-newlib-h check-tree-cc setenv posix6 locale string stdio blksize verify install clean show
+.PHONY: all check-newlib-h check-tree-cc setenv posix6 locale string stdio blksize reent verify install clean show
 all: $(LIB)
 
 check-newlib-h:
@@ -174,6 +180,16 @@ blksize: check-newlib-h | $(OBJDIR)
 	       -o $(CURDIR)/$(OBJDIR)/lib_a-$$f.o ) || exit 1; \
 	   echo "blksize: $$f $$(stat -c%s $(OBJDIR)/lib_a-$$f.o) b"; done
 
+# correction 9 -- the repo's renamer.c.  Refuses when it does not ask for _rename.
+reent: check-newlib-h | $(OBJDIR)
+	@cd $(NB)/libc/reent && $(CC) $(DEFS) -I$(TARG) \
+	  -I$(SRCTREE)/newlib/libc/include -I. -I$(SRCTREE)/newlib/libc/reent \
+	  $(BASE) $(RMAP) -c $(REPO)newlib/reent/renamer.c \
+	  -o $(CURDIR)/$(OBJDIR)/lib_a-renamer.o
+	@$(NM) -u $(OBJDIR)/lib_a-renamer.o > $(OBJDIR)/renamer.und && grep -qw _rename $(OBJDIR)/renamer.und || \
+	  { echo "renamer.o does not ask for _rename -- refusing"; exit 1; }
+	@echo "reent: repo copy, renamer $$(stat -c%s $(OBJDIR)/lib_a-renamer.o) b"
+
 # correction 3 -- the six posix objects, by name
 posix6: check-newlib-h | $(OBJDIR)
 	@mkdir -p $(PSRC)
@@ -200,14 +216,15 @@ posix6: check-newlib-h | $(OBJDIR)
 $(OBJDIR):
 	@mkdir -p $@
 
-# assemble: the tree's libc.a, minus correction 2, plus 1 and 3 to 8
-$(LIB): check-tree-cc setenv posix6 locale string stdio blksize
+# assemble: the tree's libc.a, minus correction 2, plus 1 and 3 to 9
+$(LIB): check-tree-cc setenv posix6 locale string stdio blksize reent
 	@[ -f $(NB)/libc.a ] || { echo "no $(NB)/libc.a -- run make in $(NB) first"; exit 1; }
 	@rm -rf $(OBJDIR)/members && mkdir -p $(OBJDIR)/members
 	@( cd $(OBJDIR)/members && $(AR) x $(NB)/libc.a )
 	@rm -f $(OBJDIR)/members/$(DROP)
 	@cp $(OBJDIR)/lib_a-setenv_r.o $(OBJDIR)/members/
 	@cp $(OBJDIR)/lib_a-locale.o   $(OBJDIR)/members/
+	@cp $(OBJDIR)/lib_a-renamer.o  $(OBJDIR)/members/
 	@cp $(OBJDIR)/lib_a-memcpy.o $(OBJDIR)/lib_a-memmove.o $(OBJDIR)/members/
 	@for f in $(STDIO) $(BLKSIZE); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/ || exit 1; done
 	@for f in $(POSIX6); do cp $(OBJDIR)/lib_a-$$f.o $(OBJDIR)/members/; done
@@ -254,7 +271,7 @@ show:
 	@echo "build tree : $(NB)   (libc.a $$(stat -c%s $(NB)/libc.a 2>/dev/null || echo absent) b)"
 	@echo "targ-include: $(TARG)"
 	@echo "dropped    : $(DROP)"
-	@echo "added      : $(POSIX6) + repo setenv_r.c, locale.c, memcpy.c, memmove.c, $(STDIO:=.c) $(BLKSIZE:=.c)"
+	@echo "added      : $(POSIX6) + repo setenv_r.c, locale.c, memcpy.c, memmove.c, $(STDIO:=.c) $(BLKSIZE:=.c) renamer.c"
 	@echo "installed  : $(INSTALLED)"
 
 clean:

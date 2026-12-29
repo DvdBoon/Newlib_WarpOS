@@ -20,9 +20,10 @@
 
 extern char *__amigapath(const char *path);
 
-/* overwrites vclib-rename(), as POSIX requires the "to"-file to be deleted */
+/* POSIX requires the "to"-file to be deleted.  newlib's rename() comes here
+   through _rename_r(), so this one must not be called rename() too. */
 
-int rename(const char *from,const char *to)
+int _rename(const char *from,const char *to)
 {
   char to_dos[PATH_MAX],from_dos[PATH_MAX];
   const char *p;
