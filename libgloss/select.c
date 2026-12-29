@@ -35,9 +35,8 @@ extern int __socket_select(int,fd_set *,fd_set *,fd_set *,
 /* Microseconds to wait on each file, when there is an infinite timeout. */
 #define WAIT_MICROS 1000
 
-/* Longest single WaitTime() chunk.  tv_sec is an UNSIGNED 32-bit field here
-   (devices/timer.h:31-34 "ULONG tv_secs", reached through sys/_timeval.h:61-63),
-   so tv_sec * 1000000 wraps above 4294 seconds.  Both timed waits below already
+/* Longest single WaitTime() chunk.  tv_sec is a 32-bit field, so
+   tv_sec * 1000000 does not fit above 2147 seconds.  Both timed waits below already
    clamped to 1000 seconds expressed in microseconds, as a bare 1000000000 in
    two places; nanosleep.c:23 chunks at the same 1000 seconds. */
 #define MAX_WAIT_SECS   1000
@@ -110,14 +109,10 @@ int select(int nfds, fd_set *readfds, fd_set *writefds,
     nfds = __maxfd;
 
   if (timeout) {
-    /* tv_sec and tv_usec are both UNSIGNED here: sys/_timeval.h:62-63 maps
-       these names onto the AmigaOS struct's tv_secs/tv_micro.  The old test
-       was "tv_sec < 0 || tv_usec < 0", which -Wtype-limits reported as always
-       false.  POSIX requires tv_usec in [0,1000000), and a negative value
-       handed in arrives as a large unsigned, so the range test catches what
-       the sign test was reaching for.  tv_sec is deliberately NOT rejected:
-       :232 clamps a large one rather than failing, and so does :277 now. */
-    if (timeout->tv_usec >= 1000000) {
+    /* POSIX: a negative time, or a tv_usec outside [0,1000000), is an error.
+       A large tv_sec is not: both timed waits below clamp it. */
+    if (timeout->tv_sec < 0 ||
+        timeout->tv_usec < 0 || timeout->tv_usec >= 1000000) {
       errno = EINVAL;
       return -1;
     }

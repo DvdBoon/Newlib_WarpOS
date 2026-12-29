@@ -94,9 +94,8 @@ int nanosleep(const struct timespec *requested_time, struct timespec *remaining_
 
       /* Elapsed as a (seconds, microseconds) pair, borrowing by hand.  No
          product is formed, so a request longer than 4294 seconds is still
-         handled.  tv_sec and tv_usec are UNSIGNED here (sys/_timeval.h maps
-         them onto the AmigaOS tv_secs/tv_micro), so a clock that appears to go
-         backwards would wrap -- that case is taken as "nothing elapsed".
+         handled.  A clock that appears to go backwards is taken as "nothing
+         elapsed".
          The old code did "rs = reqtv.tv_sec - (s.tv_sec-f.tv_sec)" with a
          separate microsecond line and "ru %= 1000000L", which left tv_nsec
          negative whenever s.tv_usec < f.tv_usec. */
