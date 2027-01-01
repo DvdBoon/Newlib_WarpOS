@@ -52,6 +52,7 @@ static void amitcp2fd(fd_set *dst,fd_set *src,int nfds)
   int i,j;
 
   if (dst) {
+    __fd_lock();
     for (i=0; i<nfds; i++) {
       if (FD_ISSET(i,src)) {
         for (j=0; j<__maxfd; j++) {
@@ -66,6 +67,7 @@ static void amitcp2fd(fd_set *dst,fd_set *src,int nfds)
         }
       }
     }
+    __fd_unlock();
   }
 }
 

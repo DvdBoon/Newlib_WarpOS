@@ -17,6 +17,7 @@
 
 #include <stdarg.h>
 #include <stdlib.h>
+#include <string.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -93,7 +94,7 @@ void __seterrno(void)
   errno=*ptr;
 }
 
-/* The lowest free number from fd up.  */
+/* The lowest free number from fd up.  The caller holds __fd_lock().  */
 int getfd_from (int fd)
 {
 while(fd < __maxfd)
@@ -106,16 +107,18 @@ while(fd < __maxfd)
   while (fd >= __maxfd)
     {
     int n = __maxfd + __maxfd + 8;
-    int *grown = realloc(__fp, n * sizeof(int));
+    int *grown = calloc(n, sizeof(int));
     if (!grown)
       {
 	errno = ENOMEM;
 	return -1;
       }
 
-    __fp = grown;
-    while (__maxfd < n)
-	__fp[__maxfd++] = 0;
+    /* read() and others look in the table without the lock.  So the old one
+       stays in memory, and the new one is in place before its size is.  */
+    memcpy(grown, __fp, __maxfd * sizeof(int));
+    *(int *volatile *)&__fp = grown;
+    *(volatile int *)&__maxfd = n;
     }
 return fd;
 }
@@ -123,6 +126,34 @@ return fd;
 int getfd (void)
 {
 return getfd_from(0);
+}
+
+/* Give fp the lowest free number from FROM up.  */
+int __take_fd (FILE *fp, int from)
+{
+  __fd_lock();
+  int fd = getfd_from(from);
+  if (fd >= 0)
+    __fp[fd] = (int)fp;
+  __fd_unlock();
+  return fd;
+}
+
+/* The same for a copy of fd.  */
+int __dup_fd (int fd, int from)
+{
+  FILE *fp;
+  int newfd = -1;
+
+  __fd_lock();
+  if (fd < 0 || fd >= __maxfd || !(fp = (FILE *)__fp[fd]))
+    errno = EBADF;
+  else if ((newfd = getfd_from(from)) >= 0) {
+    __fp[newfd] = (int)fp;
+    fp->_nestcnt++;
+  }
+  __fd_unlock();
+  return newfd;
 }
 
 static int open_file (const char *, int, mode_t, FILE *);
@@ -159,27 +190,33 @@ int _open_fp (const char *origname, int flags, mode_t mode, FILE *fp)
     return -1;
   }
   /* fopen() and freopen() give their own FILE back when this fails.  */
-  if (fp)
-    return open_file(origname, flags, mode, fp);
-  fp = __sfp(_REENT);
-  if (!fp)
+  int raw = !fp;
+  if (raw && !(fp = __sfp(_REENT)))
     return -1;
-  fd = open_file(origname, flags, mode, fp);
-  if (fd < 0)
+  /* Take the number first: while this thread waits for DOS another one can
+     open a file.  */
+  fp->_fdflags |= FDFL_OPENING;
+  fd = __take_fd(fp, 0);
+  if (fd >= 0 && open_file(origname, flags, mode, fp) < 0) {
+    __fd_lock();
+    __fp[fd] = 0;
+    __fd_unlock();
+    fd = -1;
+  }
+  fp->_fdflags &= ~FDFL_OPENING;
+  if (fd < 0 && raw)
     release_raw_file(fp);
   return fd;
 }
 
+/* Opens the file for fp, which has its number already.  Returns 0 or -1.  */
 static int open_file (const char *origname, int flags, mode_t mode, FILE *fp)
 {
   struct FileInfoBlock fib;  /* longword-aligned! */
-  int fd;
   BPTR fh=0,lock;
   int existed = 0;              /* Lock() below proved the file is there */
   STRPTR name = (STRPTR)__amigapath(origname);
 
-  if ((fd = getfd()) < 0)
-    return -1;
   flags &= O_ACCMODE|O_NONBLOCK|O_APPEND|O_CREAT|O_TRUNC|O_EXCL;
   fp->_fcntl = flags;
 
@@ -195,8 +232,7 @@ static int open_file (const char *origname, int flags, mode_t mode, FILE *fp)
         }
 	fp->_handle = lock;
 	fp->_fdflags |= FDFL_DIRLOCK;
-	__fp[fd] = (int)fp;
-        return fd;
+        return 0;
       }
       else if (flags & (O_WRONLY|O_RDWR|O_TRUNC|O_APPEND)) {
         /* POSIX requires an open for writing to fail when write permission
@@ -361,8 +397,7 @@ static int open_file (const char *origname, int flags, mode_t mode, FILE *fp)
   if (IsInteractive(fh))
     fp->_fdflags |= FDFL_INTERACTIVE;
   fp->_handle = fh;
-  __fp[fd] = (int)fp;
-  return fd;  
+  return 0;
 }
 
 int open(const char *origname, int flags, ...)

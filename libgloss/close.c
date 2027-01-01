@@ -29,13 +29,9 @@ void __close_socket(int s);
 
 /* A stream gives up its descriptor while dup() copies of it are open.
    fclose() frees its FILE and freopen() gives it another handle, so the
-   copies get a FILE of their own.  */
-static int split_copies(FILE *fp)
+   copies get RAW, a FILE of their own.  The caller holds __fd_lock().  */
+static void split_copies(FILE *fp, FILE *raw)
 {
-  FILE *raw = __sfp(_REENT);
-
-  if (!raw)
-    return -1;
   raw->_handle = fp->_handle;
   raw->_amode = fp->_amode;
   raw->_fdflags = fp->_fdflags;
@@ -50,26 +46,64 @@ static int split_copies(FILE *fp)
   fp->_fdflags = 0;
   fp->_fcntl = 0;
   fp->_nestcnt = 0;
-  return 0;
 }
 
-int _close(int file)
+/* The number FILE goes to NEXT, or to the file that has the number FROM, or
+   is free again.  The caller holds __fd_lock().  */
+static int pass_fd(int file, int from, FILE *next)
+{
+  if (from >= 0 && (next = (FILE *)__fp[from]))
+    next->_nestcnt++;
+  __fp[file] = (int)next;
+  if (from < 0 || next)
+    return 0;
+  errno = EBADF;
+  return -1;
+}
+
+/* Close FILE.  dup2() passes its number on with FROM or NEXT, so that no other
+   thread can get it in between; otherwise these are -1 and NULL.  */
+int __close_fd(int file, int from, FILE *next)
 {
   int r;
-  FILE * fp;	
+  FILE *fp, *raw = NULL;
   if (file >= 0 && file < __maxfd)
     {
-    if (fp = (FILE *)__fp[file])
+    __fd_lock();
+    while ((fp = (FILE *)__fp[file]) && fp->_nestcnt
+           && fp->_flags != 1 && fp->_file == file && !raw)
       {
-      if (fp->_nestcnt)
+      __fd_unlock();      /* __sfp takes stdio's lock */
+      if (!(raw = __sfp(_REENT)))
+        return -1;
+      __fd_lock();
+      }
+    r = 1;
+    if (fp && (fp->_fdflags & FDFL_OPENING))
+      {
+      errno = EBUSY;
+      r = -1;
+      }
+    else if (fp && fp->_nestcnt)
+      {
+      if (fp->_flags == 1 || fp->_file != file)
+        fp->_nestcnt--;
+      else
         {
-        if (fp->_flags == 1 || fp->_file != file)
-          fp->_nestcnt--;
-        else if (split_copies(fp) < 0)
-          return -1;
-        __fp[file] = 0;
-        return 0;
+        split_copies(fp, raw);
+        raw = NULL;
         }
+      r = pass_fd(file, from, next);
+      }
+    else if (!fp && (from >= 0 || next))
+      r = pass_fd(file, from, next);
+    __fd_unlock();
+    if (raw)
+      release_raw_file(raw);
+    if (r <= 0)
+      return r;
+    if (fp)
+      {
       /* The Shell closes its own handles; only the number is given back.  */
       if (!(fp->_fdflags & (FDFL_SOCKET | FDFL_DIRLOCK))
           && (fp->_handle == __stdin || fp->_handle == __stdout))
@@ -77,10 +111,12 @@ int _close(int file)
         fp->_handle = 0;
         fp->_fdflags = 0;
         fp->_fcntl = 0;
-        __fp[file] = 0;
+        __fd_lock();
+        r = pass_fd(file, from, next);
+        __fd_unlock();
         if (fp->_flags == 1)
           release_raw_file(fp);
-        return 0;
+        return r;
         }
       if (fp->_fdflags & FDFL_SOCKET)
         __close_socket(fp->_handle);
@@ -143,14 +179,21 @@ int _close(int file)
         fp->_fdflags = 0;
         fp->_fcntl = 0;
         fp->_amode = 0;
-        __fp[file] = 0;
+        __fd_lock();
+        r = pass_fd(file, from, next);
+        __fd_unlock();
         if (fp->_flags == 1)
           release_raw_file(fp);
-        return 0;
+        return r;
       }
     }
   if (file >= 0 && file <= 2)
     return 0;
   errno = ENOENT;
   return -1;
+}
+
+int _close(int file)
+{
+  return __close_fd(file, -1, NULL);
 }

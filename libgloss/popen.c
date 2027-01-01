@@ -17,13 +17,15 @@
 
 #include <stdio.h>
 #include <errno.h>
+#include "fdflags.h"
 
 extern char *__amigapath(const char *path);
 
 FILE *popen(const char *command,const char *mode)
 {
   char pipename[32];
-  static ULONG id = 0;
+  static ULONG last = 0;
+  ULONG id;
   FILE *fp = 0;
   BPTR pipe=0, null=0;
 
@@ -32,10 +34,12 @@ FILE *popen(const char *command,const char *mode)
     return NULL;
   }
 
-  if (!id)
-    id = (ULONG)FindTask(NULL);
-  else
-    id++;
+  id = (ULONG)FindTask(NULL);
+  __fd_lock();
+  if (last)
+    id = last + 1;
+  last = id;
+  __fd_unlock();
 
   /* this requires a working queue-handler! */
   sprintf(pipename,"PIPE:warpos_popen_%08lx",id);

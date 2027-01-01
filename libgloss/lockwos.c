@@ -47,6 +47,8 @@ struct __lock __lock___env_recursive_mutex;
 struct __lock __lock___tz_mutex;
 struct __lock __lock___dd_hash_mutex;
 struct __lock __lock___arc4random_mutex;
+/* Not one of newlib's: for the table of file numbers, see fdflags.h.  */
+static struct __lock __fd_mutex;
 
 static struct __lock *const __lock_statics[] = {
   &__lock___sinit_recursive_mutex,
@@ -57,7 +59,8 @@ static struct __lock *const __lock_statics[] = {
   &__lock___env_recursive_mutex,
   &__lock___tz_mutex,
   &__lock___dd_hash_mutex,
-  &__lock___arc4random_mutex
+  &__lock___arc4random_mutex,
+  &__fd_mutex
 };
 
 #define LOCK_STATICS (sizeof __lock_statics / sizeof __lock_statics[0])
@@ -131,6 +134,16 @@ void __retarget_lock_release_recursive (_LOCK_T lock)
 {
   if (lock)
     ReleaseSemaphorePPC(&lock->sem);
+}
+
+void __fd_lock (void)
+{
+  ObtainSemaphorePPC(&__fd_mutex.sem);
+}
+
+void __fd_unlock (void)
+{
+  ReleaseSemaphorePPC(&__fd_mutex.sem);
 }
 
 /* The static locks must exist before anything acquires one.  The .init list

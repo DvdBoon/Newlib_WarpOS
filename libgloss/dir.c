@@ -23,6 +23,8 @@
 #include <sys/types.h>
 #include <sys/dirent.h>
 
+#include "fdflags.h"
+
 extern char *__amigapath(const char *path);
 
 typedef struct _dirdesc {
@@ -32,7 +34,7 @@ typedef struct _dirdesc {
   BPTR lock;
 } DIR;
 
-static struct MinList dirlist;
+static struct MinList dirlist;	/* changes under __fd_lock() */
 
 
 void _INIT_5_dirlist(void)
@@ -70,7 +72,9 @@ DIR *opendir(const char *filename)
       if (Examine(d->lock,&(d->fib))) {
         if (d->fib.fib_DirEntryType>=0 &&
             d->fib.fib_DirEntryType!=ST_SOFTLINK) {
+          __fd_lock();
           AddTailPPC((struct List *)&dirlist,(struct Node *)&d->node);
+          __fd_unlock();
           errno = 0;
           return d;
         }
@@ -95,7 +99,9 @@ DIR *opendir(const char *filename)
 int closedir(DIR *d)
 {
   if (d) {
+    __fd_lock();
     RemovePPC((struct Node *)&d->node);
+    __fd_unlock();
     UnLock(d->lock);
     free(d);
   }

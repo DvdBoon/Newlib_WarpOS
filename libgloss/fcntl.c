@@ -22,11 +22,6 @@
 #include <stdio.h>
 #include <sys/ioctl.h>
 
-extern int * __fp;
-extern int __maxfd;
-
-int getfd_from (int);
-
 int fcntl(int fd, int cmd, ...)
 {
   va_list vl;
@@ -51,13 +46,7 @@ int fcntl(int fd, int cmd, ...)
         rc = -1;
         break;
       }
-      if ((newfd = getfd_from(newfd)) < 0) {
-        rc = -1;
-        break;
-      }
-      __fp[newfd] = (int)fp;
-      fp->_nestcnt++;
-      rc = newfd;
+      rc = __dup_fd(fd, newfd);
       break;
 
     case F_GETFD:

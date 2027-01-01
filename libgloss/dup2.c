@@ -13,16 +13,11 @@
 #include <stdio.h>
 #include <errno.h>
 
-extern int * __fp;
-extern int __maxfd;
-
-int getfd (void);
 FILE  *__sfp (struct _reent *);
-int close(int file);
 
 int dup2_r(struct _reent *ptr, int oldd, int newd)
 {
-  FILE *oldfp, *newfp;
+  FILE *oldfp;
 
   if (oldd >= __maxfd || oldd < 0 || !(oldfp = (FILE *)__fp[oldd]))
     {
@@ -39,14 +34,6 @@ int dup2_r(struct _reent *ptr, int oldd, int newd)
   if (oldd == newd)
     return newd;
 
-  if (newfp = (FILE *)__fp[newd])
-    {
-    if (close(newd) < 0)
-      return -1;
-    /* oldd can be a copy of newd: then close() gave it another FILE.  */
-    oldfp = (FILE *)__fp[oldd];
-    }
-
   if (oldfp->_fdflags & FDFL_SOCKET) {
     if (__init_bsdsocket(-1) >= 0) {
       FILE * newfp;
@@ -59,8 +46,9 @@ int dup2_r(struct _reent *ptr, int oldd, int newd)
           newfp->_fdflags = FDFL_SOCKET | FDFL_INTERACTIVE;
           newfp->_handle = dupsock;
           newfp->_fcntl = oldfp->_fcntl;
-          __fp[newd] = (int)newfp;
-          return newd;
+          if (__close_fd (newd, -1, newfp) == 0)
+            return newd;
+          release_raw_file (newfp);
         }
         /* Same inversion as dup.c:50 and the same fix: __sfp() failing is
            ENOMEM, not a socket error, and the duplicate still has to be
@@ -75,11 +63,7 @@ int dup2_r(struct _reent *ptr, int oldd, int newd)
     return -1;
   }
 
-  else {
-    __fp[newd] = (int)oldfp;
-    oldfp->_nestcnt++;
-  }
-  return newd;
+  return __close_fd (newd, oldd, NULL) < 0 ? -1 : newd;
 }
 
 int dup2(int oldd, int newd)

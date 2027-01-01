@@ -12,10 +12,6 @@
 #include "bsdsocket.h"
 #include <stdio.h>
 
-extern int __maxfd;
-extern int * __fp;
-
-int getfd (void);
 FILE  *__sfp (struct _reent *);
 
 int __socket2fd_r(struct _reent *ptr, int s)
@@ -24,6 +20,7 @@ int __socket2fd_r(struct _reent *ptr, int s)
   FILE * fp;
   if (s >= 0)
     {
+    __fd_lock ();
     for (fd=0; fd<__maxfd; fd++)
       {
       if (fp = (FILE *) __fp[fd])
@@ -31,19 +28,24 @@ int __socket2fd_r(struct _reent *ptr, int s)
         if (fp->_fdflags & FDFL_SOCKET)
           {
           if (s == fp->_handle)
+            {
+            __fd_unlock ();
             return fd;
+            }
           }
         }
       }
-    fd = getfd();
-    if (fd == -1)
-      return -1;
+    __fd_unlock ();
     if ((fp = __sfp (ptr)) == NULL)
       return -1;
     fp->_fdflags = FDFL_SOCKET | FDFL_INTERACTIVE;
-    fp->_file = fd;
     fp->_handle = s;
-    __fp[fd] = (int) fp;
+    if ((fd = __take_fd (fp, 0)) < 0)
+      {
+      release_raw_file (fp);
+      return -1;
+      }
+    fp->_file = fd;
     return fd;
     }
   return -1;

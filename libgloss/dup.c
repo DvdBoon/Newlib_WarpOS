@@ -13,10 +13,6 @@
 #include <stdio.h>
 #include <errno.h>
 
-extern int * __fp;
-extern int __maxfd;
-
-int getfd (void);
 FILE  *__sfp (struct _reent *);
 
 int dup_r(struct _reent *ptr, int oldd)
@@ -29,8 +25,6 @@ int dup_r(struct _reent *ptr, int oldd)
     errno = EBADF;
     return -1;
     }
-  if ((newd = getfd()) < 0)
-    return -1;
 
   if (fp->_fdflags & FDFL_SOCKET) {
     if (__init_bsdsocket(-1) >= 0) {
@@ -40,12 +34,14 @@ int dup_r(struct _reent *ptr, int oldd)
       dupsock = Dup2Socket(fp->_handle, -1);
       if (dupsock >= 0) {
         if (newfp = __sfp (ptr))   {
-          newfp->_file = newd;
           newfp->_fdflags = FDFL_SOCKET | FDFL_INTERACTIVE;
           newfp->_handle = dupsock;
           newfp->_fcntl = fp->_fcntl;
-          __fp[newd] = (int)newfp;
-          return newd;
+          if ((newd = __take_fd (newfp, 0)) >= 0) {
+            newfp->_file = newd;
+            return newd;
+          }
+          release_raw_file (newfp);
         }
         /* __sfp() failed, which is newlib out of FILE structures and sets
            ENOMEM.  This used to overwrite it with errno = Errno(), the socket
@@ -65,11 +61,7 @@ int dup_r(struct _reent *ptr, int oldd)
     return -1;
   }
 
-  else {
-    __fp[newd] = (int)fp;
-    fp->_nestcnt++;
-  }
-  return newd;
+  return __dup_fd (oldd, 0);
 }
 
 int dup(int oldd)
