@@ -17,14 +17,11 @@
 #pragma pack(pop)
 
 extern void __seterrno(void);
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 
 int _link (char *existing, char *new)
 {
-  /* __amigapath() keeps one static buffer and frees it on every call, so the
-     first conversion has to be copied out before the second one runs. */
-  char existing_dos[PATH_MAX];
-  const char *converted;
+  const char *existing_dos, *new_dos;
   BPTR existing_path_lock = 0;
   LONG status;
 
@@ -40,12 +37,8 @@ int _link (char *existing, char *new)
     return -1;
     }
 
-  if ((converted = __amigapath(existing)) == NULL)
-    return -1;			/* __amigapath() has set errno */
-  strcpy(existing_dos,converted);
-
-  if ((converted = __amigapath(new)) == NULL)
-    return -1;
+  existing_dos = __amigapath(existing);
+  new_dos = __amigapath(new);
 
   existing_path_lock = Lock((STRPTR)existing_dos,SHARED_LOCK);
 
@@ -55,7 +48,7 @@ int _link (char *existing, char *new)
     return -1;
     }
 
-  status = MakeLink((STRPTR)converted,existing_path_lock,LINK_HARD);
+  status = MakeLink((STRPTR)new_dos,existing_path_lock,LINK_HARD);
 
   if (status == DOSFALSE)
     {

@@ -18,7 +18,7 @@
 #include <proto/exec.h>
 #pragma pack(pop)
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 extern void __seterrno(void);
 
 int readlink (const char *origpath, char *buf, size_t bufsize)

@@ -36,116 +36,92 @@ int __stdin;
 int __stdout;
 int __stderr;
 
-/* Convert Un*x style pathnames to Amiga OS ones */
+/* Un*x style names for AmigaDOS; the callers use the macro in amigapath.h.
 
-char *__amigapath(const char *path)
+   "." and ".." as whole parts of a name mean nothing to AmigaDOS.  Its drawer
+   above is an empty part: "../x" is "/x" and "dir/../x" is "dir//x".  These
+   are always converted.
+
+   With NOIXPATHS=1 "/volume/x" becomes "volume:x" and "//" becomes "/".  Not
+   without it: "/x" and "dir//x" are good AmigaDOS names, see above.
+
+   "/dev/null" is NIL: in any case, which this port opens directly.  There is
+   nothing like /dev/full and /dev/zero in AmigaDOS, so they stay unknown.  */
+
+/* The length of "." or ".." if s begins with one as a whole part, or 0.  */
+static int dots(const char *s)
 {
-  static char *s1=NULL;
-  char *s2,*s3;
-  int c;
+  int n = s[0]!='.' ? 0 : s[1]!='.' ? 1 : 2;
+  return s[n]=='/' || s[n]=='\0' ? n : 0;
+}
 
-  /* POSIX's null device.  This is a NAME, not a question of path syntax, so
-     it is translated whether or not NOIXPATHS turned the conversion below on
-     (__initamigapath(), :138-141): a program opening /dev/null means the null
-     device on every platform, and until now every such open FAILED here.
-     With the conversion ON it was worse than a plain failure -- :106-120 turns
-     the first component into a volume, so /dev/null became "dev:null", an
-     unmounted device, which is why Lua 5.5.1's files.lua:467 reported
-     "No such device or address" (ERROR_DEVICE_NOT_MOUNTED -> ENXIO) rather
-     than ENOENT.
 
-     AmigaOS calls it NIL:, which this port already opens directly -- see
-     __stdiowin[] below and popen.c:44.  Returning a string literal is what
-     the root-directory case at :111 already does ("SYS:"), and no caller
-     writes through the result; they copy it or hand it to a dos.library call.
+/* The room for the new name, or 0 if DOS can have path as it is.  */
+size_t __amigapath_size(const char *path)
+{
+  const char *s;
+  int start = 1, change;
 
-     The NULL test is not decoration: this runs BEFORE the !__pathconv
-     short-circuit, which used to pass a NULL straight back out, so without it
-     a NULL path would now crash in strcmp for callers that do not check.
-
-     /dev/full and /dev/zero are deliberately NOT mapped.  AmigaOS has no
-     device that accepts an open and then fails every write, so files.lua:474
-     cannot be satisfied here; mapping it to something that works would make
-     that test pass by lying. */
-  if (path!=NULL && strcmp(path,"/dev/null")==0)
-    return "NIL:";
-
-  if (!__pathconv)
-    return (char *)path;
-
-  if (s1!=NULL)
-    free(s1);
-
-  s1=strdup(path);
-  if (s1==NULL)
+  if (path==NULL)
     {
-    errno=ENOMEM;
-    return NULL;
+    errno = EFAULT;
+    return 0;
     }
-  
-  s3=s2=s1; /* Replace multiple following '/' by single ones */
-  do
+  change = strcmp(path,"/dev/null")==0 || (__pathconv && *path=='/');
+  for (s = path; *s; s++)
     {
-    if (*s2=='/')
-      while (s2[1]=='/')
-        s2++;
-    *s3++=*s2;
+    if ((start && dots(s)) || (__pathconv && s[0]=='/' && s[1]=='/'))
+      change = 1;
+    start = *s=='/' || *s==':';
     }
-  while (*s2++);
+  /* It never gets longer, apart from "SYS:" for "/".  */
+  return change ? s-path+sizeof("SYS:") : 0;
+}
 
-  s3=s2=s1; /* Remove single dots '.' as directory names */
-  c=1;
-  do
+
+char *__amigapath_to(char *name, const char *path)
+{
+  char *d = name;
+  int n, start = 1;
+
+  if (strcmp(path,"/dev/null")==0)
+    return strcpy(name,"NIL:");
+
+  if (__pathconv && *path=='/')
     {
-    while(c&&s2[0]=='.'&&(s2[1]=='/'||s2[1]=='\0'))
-      { s2++;
-      if (*s2=='/')
-        s2++;
-      }
-    *s3++=*s2;
-    c=0;
-    if (*s2=='/')
-      c=1;
+    do  /* the drawer above the root is the root */
+      path += dots(path+1)+1;
+    while (*path=='/');
+    if (*path=='\0')
+      return strcpy(name,"SYS:");
+    while (*path!='/' && *path!='\0')
+      *d++ = *path++;
+    *d++ = ':';
+    while (*path=='/')
+      path++;
     }
-  while(*s2++);
-  
-  s3=s2=s1; /* Remove double dots '..' as directory names */
-  c=1;
-  do
+
+  while (*path)
     {
-    if (c&&s2[0]=='.'&&s2[1]=='.')
+    if (start && (n = dots(path)))
       {
-      if(s2[2]=='/')
-        s2+=2; 
-      else if(s2[2]=='\0')
-        {
-        *s3++='/';
-        s2+=2;
-        }
+      if (n==2)
+        *d++ = '/';
+      path += n;
+      while (*path=='/')  /* ".//x" is not "/x" */
+        path++;
       }
-    *s3++=*s2;
-    c=0;
-    if (*s2=='/')
-      c=1;
-    } 
-  while(*s2++);
-
-  if (*s1=='/') /* Convert names beginning with '/' */
-    {
-    s3=s2=s1;
-    s2++;
-    if (*s2=='/'||*s2=='\0') /* The root directory */
-      return "SYS:";
-    while (*s2!='/'&&*s2!='\0')
-      *s3++=*s2++;
-    *s3++=':';
-    if (*s2=='/')
-      s2++;
-    do
-      *s3++=*s2;
-    while (*s2++);
+    else
+      {
+      start = *path=='/' || *path==':';
+      *d++ = *path++;
+      if (__pathconv && path[-1]=='/')
+        while (*path=='/')
+          path++;
+      }
     }
-  return s1;
+  *d = '\0';
+  return name;
 }
 
 
@@ -163,8 +139,7 @@ void __initamigapath(void)
 {
   char *s;
   s=getenv("NOIXPATHS"); /* Check explicitly for "1", so we can override it locally */
-  if (s&&s[0]=='1'&&s[1]=='\0') /* with 'set NOIXPATHS 0' */
-    __pathconv=1;
+  __pathconv = s&&s[0]=='1'&&s[1]=='\0'; /* with 'set NOIXPATHS 0' */
 }
 
 void __init_fd()

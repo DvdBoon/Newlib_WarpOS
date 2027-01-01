@@ -16,14 +16,12 @@
 
 #include "prot.h"
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 extern void __seterrno(void);
 
 int mkdir(const char *name, mode_t mode)
 {
-  /* Copied out of __amigapath()'s static buffer: chmod() below converts
-     again, which frees it, and when __pathconv is clear the pointer is the
-     caller's own string, which the trailing-slash strip must not touch. */
+  /* A copy: the slash at the end goes, and name can be the caller's own.  */
   char dos_name[PATH_MAX];
   const char *converted;
   BPTR fl;
@@ -48,8 +46,21 @@ int mkdir(const char *name, mode_t mode)
 
   len = strlen(dos_name);
 
-  if (len > 0 && dos_name[len-1] == '/')
-    dos_name[len-1] = '\0';
+  /* One slash at the end says nothing, but "/" and "dir//" are drawers above.  */
+  if (len > 1 && dos_name[len-1] == '/' && dos_name[len-2] != '/' && dos_name[len-2] != ':')
+    dos_name[--len] = '\0';
+
+  /* No name for a new drawer, as in "." and "..".  */
+  if (len == 0 || dos_name[len-1] == '/' || dos_name[len-1] == ':')
+    {
+    if ((fl=Lock((STRPTR)dos_name,SHARED_LOCK)))
+      {
+      UnLock(fl); errno = EEXIST;
+      }
+    else
+      __seterrno();
+    return -1;
+    }
 
   if ((fl=CreateDir((STRPTR)dos_name)))
     {
@@ -57,7 +68,7 @@ int mkdir(const char *name, mode_t mode)
        chmod() must NOT mask (it sets the mode exactly, chmod.c:25), so the
        masking belongs here -- open.c:205 does the same with the same helper.
        Before this, mkdir(p,0777) under umask 0022 produced 0777. */
-    UnLock(fl); ret=chmod(dos_name,__get_masked_prot(mode));
+    UnLock(fl); ret=__set_prot(dos_name,__get_masked_prot(mode));
     }
   else
     {

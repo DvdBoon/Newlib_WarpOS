@@ -20,7 +20,7 @@
 
 #include "prot.h"
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 extern void __seterrno(void);
 
 int access (const char *name,int mode)

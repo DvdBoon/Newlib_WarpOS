@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <errno.h>
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 extern int * __fp;
 extern int __maxfd;
 

@@ -25,7 +25,7 @@
 
 #include "fdflags.h"
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 
 typedef struct _dirdesc {
   struct MinNode node;
@@ -61,11 +61,8 @@ DIR *opendir(const char *filename)
   DIR *d;
   STRPTR convname = (STRPTR)__amigapath(filename);
 
-  /* Same shape as chown.c: unchecked this reached Lock() as NULL, and the
-     failing Lock then set errno = ENOENT at the else below, replacing the
-     ENOMEM __amigapath() had set.  Guarding here also avoids the malloc. */
   if (convname == NULL)
-    return NULL;		/* ENOMEM is already set */
+    return NULL;		/* __amigapath() has set errno */
 
   if (d = malloc(sizeof(DIR))) {
     if (d->lock = Lock(convname, ACCESS_READ)) {

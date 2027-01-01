@@ -18,7 +18,7 @@
 #pragma pack(pop)
 
 extern void __seterrno(void);
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 extern int __mystat(struct stat *buf, struct FileInfoBlock *fib);
 
 int _stat (const char *file, struct stat *st)

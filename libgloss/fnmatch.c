@@ -18,7 +18,7 @@
 #include <errno.h>
 #include <fnmatch.h>
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 
 char *__make_ados_pattern(const char *upat,int esc)
 {
@@ -66,7 +66,7 @@ char *__make_ados_pattern(const char *upat,int esc)
 
 int fnmatch(const char *pattern,const char *string,int flags)
 {
-  char *adospat,*tokpat;
+  char *adospat,*tokpat,*name = __amigapath(string);
   LONG len;
   int rc = FNM_NOMATCH;
 
@@ -77,7 +77,7 @@ int fnmatch(const char *pattern,const char *string,int flags)
     if (tokpat = malloc(len)) {
       if (ParsePattern((STRPTR)adospat,(STRPTR)tokpat,len) >= 0) {
         errno = 0;
-        if (MatchPattern((STRPTR)tokpat,(STRPTR)__amigapath(string))) {
+        if (MatchPattern((STRPTR)tokpat,(STRPTR)name)) {
           rc = 0;
         }
       }

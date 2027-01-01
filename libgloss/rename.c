@@ -18,15 +18,14 @@
 #include <string.h>
 #include <errno.h>
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 
 /* POSIX requires the "to"-file to be deleted.  newlib's rename() comes here
    through _rename_r(), so this one must not be called rename() too. */
 
 int _rename(const char *from,const char *to)
 {
-  char to_dos[PATH_MAX],from_dos[PATH_MAX];
-  const char *p;
+  char *to_dos,*from_dos;
   LONG err;
 
   errno = 0;
@@ -35,30 +34,8 @@ int _rename(const char *from,const char *to)
     return -1;
   }
 
-  /* __amigapath() returns NULL on its ENOMEM path, and the conversion can be
-     longer than the string handed in, so check both before copying out.
-     BOTH paths are converted here, before anything else runs: __amigapath()
-     hands back a pointer into ONE static buffer, so two of its results cannot
-     be held at the same time -- each has to be copied out as it is made. */
-  if ((p = __amigapath(to)) == NULL) {
-    errno = ENOMEM;
-    return -1;
-  }
-  if (strlen(p) >= PATH_MAX) {
-    errno = ENAMETOOLONG;
-    return -1;
-  }
-  strcpy(to_dos,p);
-
-  if ((p = __amigapath(from)) == NULL) {
-    errno = ENOMEM;
-    return -1;
-  }
-  if (strlen(p) >= PATH_MAX) {
-    errno = ENAMETOOLONG;
-    return -1;
-  }
-  strcpy(from_dos,p);
+  to_dos = __amigapath(to);
+  from_dos = __amigapath(from);
 
   /* TRY THE RENAME BEFORE TOUCHING THE DESTINATION.
      This order is the fix, not an optimisation.  The previous version removed

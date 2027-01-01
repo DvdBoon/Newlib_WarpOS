@@ -16,7 +16,7 @@
 #pragma pack(pop)
 
 extern void __seterrno(void);
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 
 static BPTR oldlock;
 static int havelock=0;

@@ -17,14 +17,11 @@
 #pragma pack(pop)
 
 extern void __seterrno(void);
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 
 int symlink (const char *path1, const char *path2)
 {
-  /* __amigapath() keeps one static buffer and frees it on every call, so the
-     first conversion has to be copied out before the second one runs. */
-  char target[PATH_MAX];
-  const char *converted;
+  const char *target, *link;
   LONG status;
 
   if (path1 == NULL || path2 == NULL)
@@ -39,14 +36,10 @@ int symlink (const char *path1, const char *path2)
     return -1;
     }
 
-  if ((converted = __amigapath(path1)) == NULL)
-    return -1;			/* __amigapath() has set errno */
-  strcpy(target,converted);
+  target = __amigapath(path1);
+  link = __amigapath(path2);
 
-  if ((converted = __amigapath(path2)) == NULL)
-    return -1;
-
-  status = MakeLink((STRPTR)converted,(LONG)target,LINK_SOFT);
+  status = MakeLink((STRPTR)link,(LONG)target,LINK_SOFT);
 
   if (status == DOSFALSE)
     {

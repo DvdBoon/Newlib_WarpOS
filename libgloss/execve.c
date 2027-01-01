@@ -50,7 +50,7 @@
 #pragma pack(pop)
 
 extern void __seterrno(void);
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 #define ZERO 0
 #define SAME (0)
 
@@ -304,7 +304,8 @@ find_command(const char * path,struct program_info ** result_ptr)
 	/* Check if the path name uses separator characters, which
 	   indicate that the command should be located along a
 	   relative or absolute path. */
-	found_path_separator = found_volume_separator = FALSE;
+	found_path_separator = strchr(path,'/') != NULL;	/* "./list" is not "list" */
+	found_volume_separator = FALSE;
 
 	p = cpath;
 

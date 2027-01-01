@@ -16,10 +16,11 @@
 #pragma pack(pop)
 
 #include <stdio.h>
+#include <string.h>
 #include <errno.h>
 #include "fdflags.h"
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 
 FILE *popen(const char *command,const char *mode)
 {
@@ -47,15 +48,20 @@ FILE *popen(const char *command,const char *mode)
   if ((pipe = Open(pipename,MODE_NEWFILE))!=0 &&
       (null = Open("NIL:",MODE_NEWFILE))!=0) {
 
-    STRPTR cmd = (STRPTR)__amigapath(command);
+    /* Only the program is a name.  The rest belongs to that program.  */
+    size_t len = strcspn(command," \t\n");
+    char *word = __builtin_alloca(len+1);
+    char *prog, *cmd;
 
-    /* The conversion used to be an argument to SystemTags(), so a NULL from
-       __amigapath()'s strdup failure (__stdiowin.c:52-57, which sets ENOMEM)
-       was handed to it as the command string.  Hoisted so it can be tested.
-       On NULL the switch is skipped, fp stays 0, ENOMEM stands, and the
-       cleanup below still closes both handles. */
-    if (cmd != NULL) {
-      switch (SystemTags(cmd,
+    memcpy(word,command,len);
+    word[len] = '\0';
+    prog = __amigapath(word);
+    cmd = __builtin_alloca(strlen(prog)+strlen(command+len)+1);
+    strcpy(cmd,prog);
+    strcat(cmd,command+len);
+
+    {
+      switch (SystemTags((STRPTR)cmd,
                          SYS_Input,*mode=='r'?null:pipe,
                          SYS_Output,*mode=='r'?pipe:null,
                          SYS_Asynch,TRUE,

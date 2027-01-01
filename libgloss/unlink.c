@@ -15,7 +15,7 @@
 #include <proto/dos.h>
 #pragma pack(pop)
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 extern void __seterrno(void);
 
 int _unlink (char *name)

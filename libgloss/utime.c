@@ -18,7 +18,7 @@
 
 #define SECSPERDAY (24L * 60L * 60L)
 
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 extern void __seterrno(void);
 
 int utime(const char *file, const struct utimbuf *timep)
@@ -37,8 +37,7 @@ int utime(const char *file, const struct utimbuf *timep)
 
 int utimes(const char *file, const struct timeval *times)
 { struct DateStamp d;
-  char dos_name[PATH_MAX];
-  const char *converted;
+  const char *dos_name;
 
   if (file == NULL) {
     errno = EFAULT;
@@ -75,20 +74,11 @@ int utimes(const char *file, const struct timeval *times)
     DateStamp(&d);
   }
 
-  /* This passed the POSIX path straight to SetFileDate().  Every other
-     path-taking entry point converts first -- chmod.c:24, rename.c:34,
-     mkdir.c:43, access.c:26, truncate.c -- so with NOIXPATHS=1
-     (__stdiowin.c:137-140) this one was stamping an unconverted name.  Copied
-     out of the static buffer, because __amigapath() frees it on its next call
-     (__stdiowin.c:42-52). */
-  if ((converted = __amigapath(file)) == NULL)
-    return -1;			/* __amigapath() has set errno */
-
-  if (strlen(converted) >= PATH_MAX) {
+  if (strlen(file) >= PATH_MAX) {
     errno = ENAMETOOLONG;
     return -1;
   }
-  strcpy(dos_name, converted);
+  dos_name = __amigapath(file);
 
   if (SetFileDate((STRPTR)dos_name, &d)) {
     errno = 0;

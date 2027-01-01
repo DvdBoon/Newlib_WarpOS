@@ -16,7 +16,7 @@
 #pragma pack(pop)
 
 extern void __seterrno(void);
-extern char *__amigapath(const char *path);
+#include "amigapath.h"
 
 int _chown (const char *path, uid_t owner, gid_t group) __attribute__((alias("chown")));
 
@@ -30,12 +30,8 @@ chown (const char *path,
   BPTR lock;
   STRPTR cpath = (STRPTR)__amigapath(path);
 
-  /* Unchecked, this NULL went into Lock() -- and worse, the Lock would fail
-     and :54-56's __seterrno() would REPLACE the ENOMEM that __amigapath() had
-     set (__stdiowin.c:55) with whatever IoErr() held.  So the caller lost both
-     the guard and the right errno. */
   if (cpath == NULL)
-    return -1;			/* ENOMEM is already set */
+    return -1;			/* __amigapath() has set errno */
 
   if (lock = Lock(cpath,ACCESS_READ)) {
     if (Examine(lock,&fib)) {
