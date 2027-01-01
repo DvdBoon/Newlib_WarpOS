@@ -86,12 +86,17 @@ static long _errortable[] = {
   0				,EPERM
 };
   
-void __seterrno(void)
-{ long amigaerror=IoErr(),*ptr=_errortable,err;
+void __seterrno_from(long amigaerror)
+{ long *ptr=_errortable,err;
 
   while((err=*ptr++)&&(err!=amigaerror))
     ++ptr;
   errno=*ptr;
+}
+
+void __seterrno(void)
+{
+  __seterrno_from(IoErr());
 }
 
 /* The lowest free number from fd up.  The caller holds __fd_lock().  */
