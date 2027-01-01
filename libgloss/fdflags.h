@@ -29,6 +29,12 @@ extern int __maxfd;
 void __fd_lock (void);
 void __fd_unlock (void);
 
+/* For chmod() and the close() of a new file, FDFL_MODESET: chmod() uses the
+   handle, and both set the mode.  DOS calls are fine under this one.  Take it
+   before __fd_lock(), never after it.  */
+void __new_file_lock (void);
+void __new_file_unlock (void);
+
 int __take_fd (FILE *fp, int from);
 int __dup_fd (int fd, int from);
 int __close_fd (int file, int from, FILE *next);

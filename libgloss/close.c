@@ -146,6 +146,11 @@ int __close_fd(int file, int from, FILE *next)
            while it is open. */
         char namebuf[PATH_MAX];
         int  havename = 0;
+        int  newfile = fp->_fdflags & FDFL_MODESET;
+
+        /* chmod() in another thread can be looking at the handle.  */
+        if (newfile)
+          __new_file_lock();
 
         if (fp->_fdflags & (FDFL_MODESET | FDFL_DELETE))
           havename = NameFromFH(fp->_handle, (STRPTR)namebuf,
@@ -155,6 +160,8 @@ int __close_fd(int file, int from, FILE *next)
 	if (!r)
           {
           __seterrno();
+          if (newfile)
+            __new_file_unlock();
           return -1;
           }
 
@@ -173,6 +180,12 @@ int __close_fd(int file, int from, FILE *next)
           else
             __set_prot(namebuf, (mode_t)fp->_amode);
           errno = saved_errno;
+          }
+
+        if (newfile)
+          {
+          fp->_fdflags = 0;
+          __new_file_unlock();
           }
         }
         fp->_handle = 0;
