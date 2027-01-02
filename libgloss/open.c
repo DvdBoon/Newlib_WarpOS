@@ -11,7 +11,7 @@
 #define __LINUX_ERRNO_EXTENSIONS__
 
 #pragma pack(push,2)
-#include <dos/dos.h>
+#include <dos/dosextens.h>
 #include <proto/dos.h>
 #pragma pack(pop)
 
@@ -401,6 +401,9 @@ static int open_file (const char *origname, int flags, mode_t mode, FILE *fp)
 
   if (IsInteractive(fh))
     fp->_fdflags |= FDFL_INTERACTIVE;
+  else if ((existed || (fp->_fdflags & FDFL_MODESET))
+           && ((struct FileHandle *)BADDR(fh))->fh_Type)
+    fp->_fdflags |= FDFL_FILE;	/* not a device, nor NIL: */
   fp->_handle = fh;
   return 0;
 }

@@ -146,13 +146,17 @@ int __close_fd(int file, int from, FILE *next)
            while it is open. */
         char namebuf[PATH_MAX];
         int  havename = 0;
-        int  newfile = fp->_fdflags & FDFL_MODESET;
+        int  flags;
 
-        /* chmod() in another thread can be looking at the handle.  */
-        if (newfile)
-          __new_file_lock();
+        /* chmod() in another thread can be looking at the handle.  It must
+           not any more, and it waits if the mode is set below.  */
+        __new_file_lock();
+        flags = fp->_fdflags;
+        fp->_fdflags &= ~(FDFL_FILE | FDFL_MODESET);
+        if (!(flags & FDFL_MODESET))
+          __new_file_unlock();
 
-        if (fp->_fdflags & (FDFL_MODESET | FDFL_DELETE))
+        if (flags & (FDFL_MODESET | FDFL_DELETE))
           havename = NameFromFH(fp->_handle, (STRPTR)namebuf,
                                 (LONG)sizeof namebuf) ? 1 : 0;
 
@@ -160,7 +164,7 @@ int __close_fd(int file, int from, FILE *next)
 	if (!r)
           {
           __seterrno();
-          if (newfile)
+          if (flags & FDFL_MODESET)
             __new_file_unlock();
           return -1;
           }
@@ -175,18 +179,15 @@ int __close_fd(int file, int from, FILE *next)
              select.c where usleep(0) left EINVAL behind. */
           int saved_errno = errno;
 
-          if (fp->_fdflags & FDFL_DELETE)
+          if (flags & FDFL_DELETE)
             DeleteFile((STRPTR)namebuf);
           else
-            __set_prot(namebuf, (mode_t)fp->_amode);
+            __set_mode(namebuf, (mode_t)fp->_amode, 0);
           errno = saved_errno;
           }
 
-        if (newfile)
-          {
-          fp->_fdflags = 0;
+        if (flags & FDFL_MODESET)
           __new_file_unlock();
-          }
         }
         fp->_handle = 0;
         fp->_fdflags = 0;
